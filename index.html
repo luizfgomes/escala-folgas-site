@@ -62,7 +62,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .dlg{padding:20px;display:flex;flex-direction:column;gap:16px}
 .dlg h2{margin:0}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
-input[type=date],input[type=text],input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+input[type=date],input[type=text],input[type=number],input[type=email],input[type=password]{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 fieldset{border:1.5px solid var(--soft);border-radius:8px;padding:10px 12px;margin:0}
 legend{font-size:14px;font-weight:700;padding:0 4px}
@@ -82,7 +82,7 @@ legend{font-size:14px;font-weight:700;padding:0 4px}
 #toast button{min-height:36px;background:transparent;color:var(--bg);border-color:var(--bg)}
 #login{min-height:100vh;display:grid;place-items:center;padding:16px}
 #login form{width:min(420px,100%);background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:24px;display:flex;flex-direction:column;gap:14px}
-#login input{width:100%}
+#login input{width:100%;font-weight:400}
 body.auth #login{display:none}
 body:not(.auth) #app{display:none}
 #quem{font-size:14px;color:var(--mute)}
@@ -95,8 +95,8 @@ body:not(.auth) #app{display:none}
   <form id="fLogin">
     <h1 style="font-size:36px">Escala de folgas</h1>
     <p class="sub" style="margin:0">Entre com seu e-mail e senha.</p>
-    <label class="f">E-mail<input type="email" id="lEmail" autocomplete="username" required></label>
-    <label class="f">Senha<input type="password" id="lSenha" autocomplete="current-password" required style="font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)"></label>
+    <label class="f">E-mail<input type="email" id="lEmail" autocomplete="username" required placeholder="seu@email.com"></label>
+    <label class="f">Senha<input type="password" id="lSenha" autocomplete="current-password" required placeholder="Sua senha"></label>
     <button type="submit" class="pri" id="bEntrar">Entrar</button>
     <div class="status" id="lStatus"></div>
   </form>
