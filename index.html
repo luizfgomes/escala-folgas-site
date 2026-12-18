@@ -101,6 +101,21 @@ body:not(.auth) #app{display:none}
 .emp .conf{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;background:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px}
 .emp .conf span{flex:1 1 200px}
 @media(max-width:560px){.emp{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.emp>input{grid-column:2/-1}.emp>[data-act=tog]{grid-column:2}}
+.emp .ct{grid-column:2/-1;display:grid;margin-bottom:8px}
+input[type=tel]{font:inherit;min-height:44px;width:100%;padding:0 10px;border:1.5px solid var(--soft);border-radius:8px;background:var(--panel);color:var(--ink)}
+.av{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--soft)}
+.av p{margin:0;font-size:14px;color:var(--mute)}
+.av a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;background:#146c43;color:#fff;font-weight:600;text-decoration:none}
+.av a.ok{background:transparent;color:var(--ink);border:1.5px solid var(--soft)}
+.av a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px solid var(--soft);border-radius:8px;background:var(--panel);color:var(--ink)}
+#dNovo{background:color-mix(in srgb,var(--panel) 82%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#tNovo:focus{outline:none}
+#dNovo ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:10px}
+#dNovo label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#dNovo input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+.versao{text-align:center;margin-top:16px}
+.versao button{color:var(--mute);font-size:14px}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
@@ -125,6 +140,7 @@ body:not(.auth) #app{display:none}
   <div class="bar">
     <button id="bLancar" class="pri" type="button">Lançar folga</button>
     <button id="bEquipe" type="button">Funcionários</button>
+    <button id="bAvisar" type="button">Avisar equipe</button>
     <button id="bExport" type="button">Exportar Excel</button>
     <button id="bSair" type="button" class="ghost">Sair</button>
   </div>
@@ -164,6 +180,7 @@ body:not(.auth) #app{display:none}
       <p class="hint">Dias acima do limite ficam destacados no calendário. Deixe em branco para não usar limite.</p>
     </section>
   </div>
+  <div class="versao"><button type="button" class="ghost" id="bVersao"></button></div>
 </div></main>
 
 <dialog id="dLanc"><form class="dlg" id="fLanc" method="dialog">
@@ -197,6 +214,29 @@ body:not(.auth) #app{display:none}
     <button type="button" id="bAdd">Adicionar</button>
   </div>
   <div class="foot"><button type="submit" class="pri">Fechar</button></div>
+</form></dialog>
+
+<dialog id="dNovo" aria-labelledby="tNovo"><form class="dlg" id="fNovo" method="dialog">
+  <h2 id="tNovo" tabindex="-1" autofocus></h2>
+  <ul>
+    <li><b>Setores em abas:</b> cada setor tem seus funcionários, calendário e limite de folgas. Crie em “+ Setor” e clique duas vezes no nome da aba para renomear.</li>
+    <li><b>Filtro por período:</b> escolha De e Até, e o calendário mostra só esses dias. O Excel acompanha o filtro.</li>
+    <li><b>Aviso por WhatsApp:</b> cadastre o número em “Funcionários” e use “Avisar equipe” para abrir a conversa com as folgas da semana já escritas.</li>
+    <li><b>Remover cadastros:</b> agora dá para remover funcionários e setores criados por engano.</li>
+    <li><b>Correção:</b> adicionar uma folga em outro mês não apaga mais as folgas que já estavam no dia.</li>
+  </ul>
+  <label><input type="checkbox" id="naoMostrar">Não mostrar novamente</label>
+  <div class="foot"><button type="submit" class="pri">Entendi</button></div>
+</form></dialog>
+
+<dialog id="dAvisar"><form class="dlg" id="fAvisar" method="dialog">
+  <h2 id="tAvisar">Avisar equipe</h2>
+  <label class="f">Semana<select id="avSemana"></select></label>
+  <div id="lstAvisar" aria-live="polite"></div>
+  <div class="warn" id="avMsg" role="status" hidden></div>
+  <div class="foot">
+    <button type="submit" class="pri">Fechar</button>
+  </div>
 </form></dialog>
 
 <dialog id="dSetores"><form class="dlg" id="fSetores" method="dialog">
@@ -373,7 +413,7 @@ $('bUndo').addEventListener('click',()=>{$('toast').classList.remove('on');const
 
 /* ---------- equipe ---------- */
 function renderEquipe(){
-  $('lstEquipe').innerHTML=todas().map(([id,f])=>`<div class="emp${f.ativo===false?' off':''}" style="--c:${esc(f.cor)}" data-id="${esc(id)}"><span class="dot"></span><input type="text" value="${esc(f.nome)}" aria-label="Nome"><button type="button" data-act="tog">${f.ativo===false?'Reativar':'Desativar'}</button><button type="button" data-act="rem">Remover</button></div>`).join('')||'<p class="hint">Ninguém cadastrado.</p>';
+  $('lstEquipe').innerHTML=todas().map(([id,f])=>`<div class="emp${f.ativo===false?' off':''}" style="--c:${esc(f.cor)}" data-id="${esc(id)}"><span class="dot"></span><input type="text" value="${esc(f.nome)}" aria-label="Nome"><button type="button" data-act="tog">${f.ativo===false?'Reativar':'Desativar'}</button><button type="button" data-act="rem">Remover</button><div class="ct"><input type="tel" data-k="telefone" value="${esc(f.telefone)}" placeholder="WhatsApp com DDD" aria-label="WhatsApp de ${esc(f.nome)}"></div></div>`).join('')||'<p class="hint">Ninguém cadastrado.</p>';
 }
 $('bEquipe').addEventListener('click',()=>{if(!setor)return;$('tEquipe').textContent='Funcionários · '+setores[setor].nome;avisoEquipe('');renderEquipe();$('dEquipe').showModal()});
 $('fEquipe').addEventListener('submit',e=>{e.preventDefault();$('dEquipe').close()});
@@ -384,7 +424,8 @@ async function salvarFunc(id,dados){
   if(error){await carregarTudo();renderEquipe();status('Não foi possível salvar ('+error.message+').',true)}else status('Tudo salvo.');
 }
 $('lstEquipe').addEventListener('change',e=>{
-  const row=e.target.closest('.emp');if(!row||e.target.type!=='text')return;
+  const row=e.target.closest('.emp');if(!row)return;
+  if(e.target.dataset.k){salvarContato(row.dataset.id,e.target);return}
   const n=e.target.value.trim();if(n&&n!==funcs[row.dataset.id].nome)salvarFunc(row.dataset.id,{nome:n});
 });
 $('lstEquipe').addEventListener('click',e=>{
@@ -392,6 +433,18 @@ $('lstEquipe').addEventListener('click',e=>{
   const b=e.target.closest('[data-act=tog]');if(!b)return;
   const id=b.closest('.emp').dataset.id;salvarFunc(id,{ativo:funcs[id].ativo===false});renderEquipe();
 });
+// "(11) 98765-4321" -> "5511987654321"; null se não for um número brasileiro com DDD
+function zap(v){
+  let d=String(v||'').replace(/\D/g,'').replace(/^0+/,'');
+  if(d.length===10||d.length===11)d='55'+d;
+  return /^55[1-9]{2}\d{8,9}$/.test(d)?d:null;
+}
+function salvarContato(id,el){
+  const v=el.value.trim();
+  if(v&&!zap(v)){avisoEquipe('WhatsApp inválido. Use DDD e número, por exemplo (11) 98765-4321. Este campo não foi salvo.');return}
+  avisoEquipe('');
+  if(v!==funcs[id].telefone)salvarFunc(id,{telefone:v||null});
+}
 // troca a linha por uma confirmação; só remove se a pessoa clicar em Remover de novo
 function confirmarNaLinha(row,txt,acao,voltar){
   row.innerHTML='<div class="conf" role="alert"><span></span><button type="button" data-c="nao">Cancelar</button><button type="button" class="pri" data-c="sim">Remover</button></div>';
@@ -431,6 +484,50 @@ $('limite').addEventListener('change',()=>{
   if(!setor)return;
   const v=parseInt($('limite').value,10);salvarSetor(setor,{limite:v>0?v:null});
 });
+
+/* ---------- novidades da versão ---------- */
+const VERSAO='0.2'; // ao lançar outra versão, mude aqui e atualize a lista em #dNovo: o aviso volta a aparecer para todos
+const lerOculta=()=>{try{return localStorage.getItem('novidades-ocultas')===VERSAO}catch{return false}};
+function abrirNovidades(){$('naoMostrar').checked=lerOculta();if(!document.querySelector('dialog[open]'))$('dNovo').showModal()}
+$('tNovo').textContent='Novidades da versão '+VERSAO;
+$('bVersao').textContent='Versão '+VERSAO+' · ver novidades';
+$('bVersao').addEventListener('click',abrirNovidades);
+$('fNovo').addEventListener('submit',e=>{e.preventDefault();$('dNovo').close()});
+$('dNovo').addEventListener('close',()=>{try{$('naoMostrar').checked?localStorage.setItem('novidades-ocultas',VERSAO):localStorage.removeItem('novidades-ocultas')}catch{}});
+
+/* ---------- avisar equipe ---------- */
+const DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+const dm=k=>k.slice(8)+'/'+k.slice(5,7);
+const mais=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+let avN=0;
+function textoAviso(id,ds,sem){
+  const l=ds.map(k=>'*'+DIAS[parse(k).getDay()]+' '+dm(k)+'*');
+  return 'Oi, '+nome(id)+'! '+(l.length>1?'Suas folgas':'Sua folga')+' na semana de '+dm(sem)+' a '+dm(mais(sem,6))+': '+(l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0])+'. Boa semana!';
+}
+const avisoMsg=m=>{$('avMsg').textContent=m;$('avMsg').hidden=!m};
+$('bAvisar').addEventListener('click',()=>{
+  if(!setor)return;
+  const h=new Date(),wd=(h.getDay()+6)%7,seg=mais(key(h),-wd);
+  $('avSemana').innerHTML=[['Esta semana',seg],['Próxima semana',mais(seg,7)]].map(([n,k])=>`<option value="${k}">${n} (${dm(k)} a ${dm(mais(k,6))})</option>`).join('');
+  $('avSemana').selectedIndex=wd>=4?1:0; // de sexta em diante, já sugere a próxima
+  $('tAvisar').textContent='Avisar equipe · '+setores[setor].nome;
+  listarAvisos();$('dAvisar').showModal();
+});
+$('avSemana').addEventListener('change',listarAvisos);
+$('fAvisar').addEventListener('submit',e=>{e.preventDefault();$('dAvisar').close()});
+async function listarAvisos(){
+  const sem=$('avSemana').value,n=++avN;
+  avisoMsg('');$('lstAvisar').innerHTML='<p class="hint">Buscando folgas…</p>';
+  let r;try{r=await lerFolgas(sem,mais(sem,6))}catch{if(n===avN){$('lstAvisar').innerHTML='';avisoMsg('Não foi possível ler as folgas. Tente de novo.')}return}
+  if(n!==avN)return;
+  const por={};for(const[k,ids] of Object.entries(r).sort())ids.forEach(id=>(por[id]||=[]).push(k));
+  const com=ativos().filter(([id])=>por[id]),sem0=ativos().filter(([id])=>!por[id]);
+  $('lstAvisar').innerHTML=com.map(([id,f])=>{
+    const z=zap(f.telefone);
+    return `<div class="av"><div><b>${esc(f.nome)}</b><p>${por[id].map(k=>DIAS[parse(k).getDay()]+' '+dm(k)).join(', ')}</p></div>${z?`<a href="https://wa.me/${z}?text=${encodeURIComponent(textoAviso(id,por[id],sem))}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`:'<span class="hint">Sem WhatsApp</span>'}</div>`;
+  }).join('')+(sem0.length?`<p class="hint">Sem folga nesta semana: ${sem0.map(([,f])=>esc(f.nome)).join(', ')}.</p>`:'')||'<p class="hint">Nenhum funcionário cadastrado.</p>';
+}
+$('lstAvisar').addEventListener('click',e=>{const a=e.target.closest('a');if(a){a.classList.add('ok');a.textContent='✓ Aberto'}});
 
 /* ---------- setores ---------- */
 async function salvarSetor(id,dados){
@@ -589,12 +686,12 @@ if(!window.supabase||!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY){
 async function carregarTudo(){
   status('Carregando dados…');
   const[f,s]=await Promise.all([
-    sb.from('funcionarios').select('id,nome,cor,ativo,ordem,setor_id'),
+    sb.from('funcionarios').select('id,nome,cor,ativo,ordem,setor_id,telefone'),
     sb.from('setores').select('id,nome,ativo,ordem,limite')
   ]);
   const erro=f.error||s.error;
   if(erro){status('Erro ao carregar os dados ('+erro.message+').',true);return}
-  funcs={};f.data.forEach(v=>{funcs[v.id]={nome:String(v.nome??v.id),cor:/^#[0-9a-f]{6}$/i.test(v.cor)?v.cor:'#4a5563',ativo:v.ativo!==false,ordem:Number(v.ordem)||99,setor_id:v.setor_id}});
+  funcs={};f.data.forEach(v=>{funcs[v.id]={nome:String(v.nome??v.id),cor:/^#[0-9a-f]{6}$/i.test(v.cor)?v.cor:'#4a5563',ativo:v.ativo!==false,ordem:Number(v.ordem)||99,setor_id:v.setor_id,telefone:v.telefone||''}});
   setores={};s.data.forEach(v=>{setores[v.id]={nome:String(v.nome),ativo:v.ativo!==false,ordem:Number(v.ordem)||99,limite:v.limite}});
   if(!setores[setor]?.ativo){
     let salvo=null;try{salvo=localStorage.getItem('setor')}catch{}
@@ -634,7 +731,7 @@ async function atualizarDias(ds){
 
 function entrou(session){
   document.body.classList.toggle('auth',!!session);
-  if(session){$('quem')&&($('quem').textContent=session.user.email);carregarTudo();carregarXL().catch(()=>{})}
+  if(session){$('quem')&&($('quem').textContent=session.user.email);carregarTudo();carregarXL().catch(()=>{});if(!lerOculta())abrirNovidades()}
 }
 $('fLogin').addEventListener('submit',async e=>{
   e.preventDefault();if(!sb)return;
