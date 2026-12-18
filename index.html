@@ -86,6 +86,12 @@ legend{font-size:14px;font-weight:700;padding:0 4px}
 body.auth #login{display:none}
 body:not(.auth) #app{display:none}
 #quem{font-size:14px;color:var(--mute)}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0 16px}
+.fbar label.f{flex:1 1 140px;max-width:200px}
+.num small{font-size:12px;margin-left:3px;color:var(--acc)}
+.today .num small{color:#fff}
+.day.fora{background:var(--out);cursor:default}
+.nav button:disabled{visibility:hidden}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
@@ -125,13 +131,19 @@ body:not(.auth) #app{display:none}
     <button id="bHoje" class="ghost" type="button">Ir para hoje</button>
   </div>
   <div id="status" class="status">Carregando dados…</div>
+  <form class="fbar" id="fPer" aria-label="Filtrar o calendário por período">
+    <label class="f">De<input type="date" id="pIni" required></label>
+    <label class="f">Até<input type="date" id="pFim" required></label>
+    <button type="submit" class="pri">Filtrar</button>
+    <button type="button" class="ghost" id="pLimpar" hidden>Limpar filtro</button>
+  </form>
   <div class="cal" id="cal" role="grid">
     <div class="dow">SEG</div><div class="dow">TER</div><div class="dow">QUA</div><div class="dow">QUI</div><div class="dow">SEX</div><div class="dow">SAB</div><div class="dow">DOM</div>
   </div>
 
   <div class="grid2">
     <section class="card">
-      <h2>Folgas no mês</h2>
+      <h2 id="tResumo">Folgas no mês</h2>
       <div class="rows" id="resumo"></div>
     </section>
     <section class="card">
@@ -200,30 +212,37 @@ const nome=id=>funcs[id]?.nome??'?';
 const cor=id=>funcs[id]?.cor??'#4a5563';
 const limite=()=>Number.isFinite(cfg.limite)&&cfg.limite>0?cfg.limite:null;
 
+let per=null; // filtro por período: {de, ate} em AAAA-MM-DD; null = mês inteiro
+const dentro=d=>per?key(d)>=per.de&&key(d)<=per.ate:d.getMonth()===view.getMonth()&&d.getFullYear()===view.getFullYear();
+const dma=k=>k.split('-').reverse().join('/');
 function semanas(){
-  const first=new Date(view.getFullYear(),view.getMonth(),1);
-  const start=new Date(first);start.setDate(1-((first.getDay()+6)%7));
-  const last=new Date(view.getFullYear(),view.getMonth()+1,0);
+  const first=per?parse(per.de):new Date(view.getFullYear(),view.getMonth(),1);
+  const start=new Date(first);start.setDate(first.getDate()-((first.getDay()+6)%7));
+  const last=per?parse(per.ate):new Date(view.getFullYear(),view.getMonth()+1,0);
   const end=new Date(last);end.setDate(last.getDate()+(7-((last.getDay()+6)%7))-1);
   const out=[];for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1))out.push(new Date(d));
   return out;
 }
 
 function render(){
-  $('mes').textContent=MESES[view.getMonth()]+' '+view.getFullYear();
+  $('mes').textContent=per?(per.de===per.ate?dma(per.de):dma(per.de)+' – '+dma(per.ate)):MESES[view.getMonth()]+' '+view.getFullYear();
+  $('tResumo').textContent=per?'Folgas no período':'Folgas no mês';
+  $('pLimpar').hidden=!per;$('bPrev').disabled=$('bNext').disabled=!!per;
   const hoje=key(new Date()), lim=limite();
   const cells=semanas().map(d=>{
     const k=key(d), ids=(folgas[k]||[]).filter(id=>funcs[id]);
-    const out=d.getMonth()!==view.getMonth(), over=lim&&ids.length>lim;
+    if(per&&!dentro(d))return '<div class="day fora" aria-hidden="true"></div>';
+    const mesTag=per&&(k===per.de||d.getDate()===1)?`<small>${MESES[d.getMonth()].slice(0,3)}</small>`:'';
+    const out=!dentro(d), over=lim&&ids.length>lim;
     const chips=ids.map(id=>{const n=nome(id);return `<span class="chip" style="--c:${esc(cor(id))}"><span class="f">${esc(n)}</span><span class="s">${esc(n.slice(0,3))}</span></span>`}).join('');
-    return `<button type="button" class="day${out?' out':''}${k===hoje?' today':''}${over?' over':''}" data-k="${k}" aria-label="${d.getDate()} de ${MESES[d.getMonth()]}: ${ids.length?esc(ids.map(nome).join(', ')):'sem folgas'}"><span class="num"><span>${d.getDate()}</span>${over?`<span class="cnt">${ids.length}/${lim}</span>`:''}</span><span class="chips">${chips}</span></button>`;
+    return `<button type="button" class="day${out?' out':''}${k===hoje?' today':''}${over?' over':''}" data-k="${k}" aria-label="${d.getDate()} de ${MESES[d.getMonth()]}: ${ids.length?esc(ids.map(nome).join(', ')):'sem folgas'}"><span class="num"><span>${d.getDate()}${mesTag}</span>${over?`<span class="cnt">${ids.length}/${lim}</span>`:''}</span><span class="chips">${chips}</span></button>`;
   }).join('');
   const cal=$('cal');
   [...cal.querySelectorAll('.day')].forEach(e=>e.remove());
   cal.insertAdjacentHTML('beforeend',cells);
-  // resumo do mês
-  const y=view.getFullYear(),m=view.getMonth(),cont={};
-  for(const[k,ids] of Object.entries(folgas)){const d=parse(k);if(d.getFullYear()===y&&d.getMonth()===m)ids.forEach(id=>cont[id]=(cont[id]||0)+1)}
+  // resumo do mês ou do período filtrado
+  const cont={};
+  for(const[k,ids] of Object.entries(folgas)){if(dentro(parse(k)))ids.forEach(id=>cont[id]=(cont[id]||0)+1)}
   const lista=todas().filter(([id,f])=>f.ativo!==false||cont[id]);
   const max=Math.max(1,...lista.map(([id])=>cont[id]||0));
   $('resumo').innerHTML=lista.length?lista.map(([id,f])=>`<div class="row" style="--c:${esc(f.cor)}"><span>${esc(f.nome)}</span><span class="track"><i style="width:${(cont[id]||0)/max*100}%"></i></span><b>${cont[id]||0}</b></div>`).join(''):'<p class="hint">Nenhuma funcionária cadastrada ainda. Use o botão Funcionárias.</p>';
@@ -272,11 +291,16 @@ function sync(){
 }
 $('fLanc').addEventListener('input',sync);
 $('fLanc').addEventListener('change',sync);
+['dIni','dFim'].forEach(i=>$(i).addEventListener('change',()=>atualizarDias(datas()).then(sync,()=>{})));
 $('bCancel').addEventListener('click',()=>$('dLanc').close());
-$('fLanc').addEventListener('submit',e=>{
+$('fLanc').addEventListener('submit',async e=>{
   e.preventDefault();
   const ds=datas(),ids=sel(),modo=document.querySelector('input[name=modo]:checked').value;
   if(!ds.length){status('Escolha ao menos um dia.',true);return}
+  $('bSalvar').disabled=true;
+  try{await atualizarDias(ds)}
+  catch(err){$('aviso').textContent='Nada foi salvo: não foi possível ler as folgas atuais. Tente de novo.';$('aviso').hidden=false;return}
+  finally{$('bSalvar').disabled=false}
   aplicar(Object.fromEntries(ds.map(k=>[k,novo(k,modo,ids)])),ds.length===1?'Folga salva.':`Folgas salvas em ${ds.length} dias.`);
   $('dLanc').close();
 });
@@ -343,12 +367,23 @@ $('limite').addEventListener('change',async()=>{
 });
 
 /* ---------- navegação ---------- */
-$('cal').addEventListener('click',e=>{const d=e.target.closest('.day');if(d)abrir(d.dataset.k)});
+$('cal').addEventListener('click',e=>{const d=e.target.closest('.day[data-k]');if(!d)return;if(!pronto){status('Aguarde os dados carregarem.',true);return}abrir(d.dataset.k)});
 $('bLancar').addEventListener('click',()=>abrir(null));
 $('bPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render();carregarFolgas()});
 $('bNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render();carregarFolgas()});
-$('bHoje').addEventListener('click',()=>{const t=new Date();view=new Date(t.getFullYear(),t.getMonth(),1);render();carregarFolgas()});
+$('bHoje').addEventListener('click',()=>{limparFiltro();const t=new Date();view=new Date(t.getFullYear(),t.getMonth(),1);render();carregarFolgas()});
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.matches('input'))return;if(e.key==='ArrowLeft')$('bPrev').click();if(e.key==='ArrowRight')$('bNext').click()});
+
+/* ---------- filtro por período ---------- */
+$('fPer').addEventListener('submit',e=>{
+  e.preventDefault();
+  let a=$('pIni').value,b=$('pFim').value;if(!a||!b)return;
+  if(b<a){[a,b]=[b,a];$('pIni').value=a;$('pFim').value=b}
+  if((parse(b)-parse(a))/864e5>366){status('Escolha um período de até 1 ano.',true);return}
+  per={de:a,ate:b};render();carregarFolgas();
+});
+function limparFiltro(){per=null;$('fPer').reset()}
+$('pLimpar').addEventListener('click',()=>{limparFiltro();render();carregarFolgas()});
 
 /* ---------- exportar para Excel ---------- */
 let xlP=null;
@@ -361,7 +396,7 @@ $('bExport').addEventListener('click',async()=>{
   const b=$('bExport');b.disabled=true;
   try{
     await carregarXL();
-    const wb=new ExcelJS.Workbook(),nm=MESES[view.getMonth()],titulo=(nm[0].toUpperCase()+nm.slice(1))+' '+view.getFullYear();
+    const wb=new ExcelJS.Workbook(),nm=MESES[view.getMonth()],titulo=per?(per.de+' a '+per.ate).replace(/(\d{4})-(\d\d)-(\d\d)/g,'$3-$2-$1'):(nm[0].toUpperCase()+nm.slice(1))+' '+view.getFullYear();
     const ws=wb.addWorksheet(titulo,{views:[{showGridLines:false}],pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1}});
     ws.columns=WD.map(()=>({width:20}));
     const med={style:'medium',color:{argb:'FF404040'}};
@@ -373,9 +408,9 @@ $('bExport').addEventListener('click',async()=>{
     const dias=semanas();let r=3;
     for(let i=0;i<dias.length;i+=7){
       dias.slice(i,i+7).forEach((d,j)=>{
-        const out=d.getMonth()!==view.getMonth(),ids=(folgas[key(d)]||[]).filter(id=>funcs[id]);
+        const out=!dentro(d),vazio=per&&out,ids=vazio?[]:(folgas[key(d)]||[]).filter(id=>funcs[id]);
         const t=ws.getRow(r).getCell(j+1),bt=ws.getRow(r+1).getCell(j+1);
-        t.value=d.getDate();t.font={name:'Arial',size:12,bold:true,color:{argb:out?'FF9E9E9E':'FF000000'}};t.alignment={horizontal:'left',vertical:'top'};t.border={top:med,left:med,right:med};
+        t.value=vazio?null:per&&(key(d)===per.de||d.getDate()===1)?d.getDate()+' '+MESES[d.getMonth()].slice(0,3):d.getDate();t.font={name:'Arial',size:12,bold:true,color:{argb:out?'FF9E9E9E':'FF000000'}};t.alignment={horizontal:'left',vertical:'top'};t.border={top:med,left:med,right:med};
         bt.value=ids.map(nome).join('\n')||null;bt.font={name:'Arial',size:11,color:{argb:'FF1F3A93'}};bt.alignment={horizontal:'center',vertical:'middle',wrapText:true};bt.border={bottom:med,left:med,right:med};
         if(out){const f={type:'pattern',pattern:'solid',fgColor:{argb:'FFF2F2F2'}};t.fill=f;bt.fill=f}
       });
@@ -383,7 +418,7 @@ $('bExport').addEventListener('click',async()=>{
     }
     const buf=await wb.xlsx.writeBuffer();
     const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    const a=document.createElement('a');a.href=url;a.download=`Folgas_${titulo.replace(' ','_')}.xlsx`;document.body.appendChild(a);a.click();a.remove();
+    const a=document.createElement('a');a.href=url;a.download=`Folgas_${titulo.replace(/ /g,'_')}.xlsx`;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),5000);
     status('Planilha exportada.');
   }catch(err){
@@ -411,14 +446,31 @@ async function carregarTudo(){
   cfg={};(c.data||[]).forEach(r=>{if(r.chave==='limite')cfg.limite=Number(r.valor)||null});
   await carregarFolgas();
 }
+let pronto=false;
+async function lerFolgas(de,ate){ // o Supabase devolve no máximo 1000 linhas por consulta
+  const out={},LOTE=1000;
+  for(let i=0;;i+=LOTE){
+    const{data,error}=await sb.from('folgas').select('data,funcionario_id').gte('data',de).lte('data',ate).order('data').order('funcionario_id').range(i,i+LOTE-1);
+    if(error)throw error;
+    data.forEach(r=>(out[r.data]||=[]).push(String(r.funcionario_id)));
+    if(data.length<LOTE)return out;
+  }
+}
 async function carregarFolgas(){
-  const ds=semanas(),de=key(ds[0]),ate=key(ds[ds.length-1]),n=++carregando;
-  const{data,error}=await sb.from('folgas').select('data,funcionario_id').gte('data',de).lte('data',ate).order('data');
+  const ds=semanas(),de=key(ds[0]),ate=key(ds[ds.length-1]),n=++carregando;pronto=false;
+  let r;
+  try{r=await lerFolgas(de,ate)}catch(err){if(n===carregando)status('Erro ao carregar folgas ('+(err?.message||'erro')+').',true);return}
   if(n!==carregando)return;
-  if(error){status('Erro ao carregar folgas ('+error.message+').',true);return}
-  folgas={};data.forEach(r=>{(folgas[r.data]||=[]).push(String(r.funcionario_id))});
+  folgas=r;pronto=true;
   render();
   status(Object.keys(funcs).length?'Tudo salvo.':'Comece cadastrando as funcionárias.');
+}
+// Busca no banco as folgas das datas escolhidas no diálogo, que podem estar fora do que aparece na tela.
+// Sem isso, "Adicionar" apagaria as folgas já existentes nesses dias.
+async function atualizarDias(ds){
+  if(!ds.length)return;
+  const r=await lerFolgas(ds[0],ds[ds.length-1]);
+  ds.forEach(k=>{if(r[k])folgas[k]=r[k];else delete folgas[k]});
 }
 
 function entrou(session){
