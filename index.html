@@ -15,7 +15,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip;overflow-anchor:none}
 .band{padding-inline:max(4vw,16px);padding-block:clamp(18px,3vw,36px)}
 .wrap{max-width:1240px;margin:0 auto}
 header .wrap{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
@@ -37,17 +37,77 @@ button:disabled{opacity:.5;cursor:default}
 .dow{font-weight:800;text-align:center;padding:10px 4px;border-bottom:2px solid var(--line);color:var(--acc);letter-spacing:.02em}
 .day{min-height:118px;padding:8px;border-right:1px solid var(--soft);border-bottom:1px solid var(--soft);cursor:pointer;display:flex;flex-direction:column;gap:4px;background:var(--panel);text-align:left;border-radius:0;border-top:0;border-left:0;font-weight:400}
 .day:nth-child(7n){border-right:0}
-.day:hover{background:light-dark(#faf8f5,#29251f)}
 .day.out{background:var(--out);color:var(--mute)}
 .day.over{background:var(--warn)}
 .num{font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center}
 .today .num span{background:var(--acc);color:#fff;border-radius:99px;padding:0 8px}
 .cnt{font-size:13px;color:var(--acc);font-weight:700}
-.chips{display:flex;flex-direction:column;gap:3px}
-.chip{display:block;font-size:14px;font-weight:600;padding:1px 8px;border-radius:5px;color:#fff;background:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip .s{display:none}
+.chips{display:flex;flex-direction:column;gap:4px}
+.item{display:flex;gap:4px;align-items:stretch}
+.chip{flex:1 1 auto;display:flex;align-items:center;min-height:28px;font-size:14px;font-weight:600;padding:1px 8px;border-radius:5px;color:#fff;background:var(--c);cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.chip b{font-weight:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.marcado .chip{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+button.lixo{flex:none;display:grid;place-items:center;min-height:28px;width:32px;padding:0;border-radius:5px;background:var(--acc);border-color:var(--acc);color:#fff;margin-left:4px}
+.lixo svg{width:18px;height:18px}
 .out .chip{opacity:.7}
-@media(max-width:640px){.day{min-height:92px;padding:4px}.chip{font-size:13px;padding:1px 4px}.chip .f{display:none}.chip .s{display:inline}.num{font-size:15px}.dow{font-size:13px;padding:8px 0}}
+.novo .chip{outline:2px dashed var(--ink);outline-offset:-3px}
+button.num{min-height:0;padding:0;border:0;background:none;width:100%;border-radius:6px}
+.num .wd{display:none}
+button.add{display:none}
+.day.alvo{box-shadow:inset 0 0 0 3px var(--acc)}
+.day.nao{box-shadow:inset 0 0 0 3px var(--mute);cursor:not-allowed}
+.origem{opacity:.35}
+.fantasma{position:fixed;left:0;top:0;z-index:9;pointer-events:none;min-height:36px;padding:4px 14px;font-size:16px;box-shadow:0 6px 18px rgb(0 0 0/.4);opacity:.95}
+body.arrastando,body.arrastando *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+@media(pointer:coarse){.chip,button.lixo{min-height:40px}button.lixo{width:40px}button.num{min-height:36px}}
+/* destaque do mouse: ou o card, ou o dia inteiro, nunca os dois */
+.day,.chip,button.lixo{transition:background-color .12s,box-shadow .12s,filter .12s}
+@media(hover:hover){
+body:not(.arrastando) .day[data-k]:hover:not(:has(.chip:hover,.lixo:hover)){background:light-dark(#fdeee9,#3a2a22);box-shadow:inset 0 0 0 2px var(--acc)}
+body:not(.arrastando) .chip:hover{filter:brightness(1.18);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+button.lixo:hover{filter:brightness(1.2);box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--acc)}
+}
+@media(prefers-reduced-motion:reduce){.day,.chip,button.lixo{transition:none}}
+/* celular: um dia por linha */
+@media(max-width:760px){
+.cal{grid-template-columns:minmax(0,1fr)}
+.dow,.day.fora,.day.out{display:none}
+.day{display:grid;grid-template-columns:56px minmax(0,1fr) 48px;gap:8px;align-items:center;min-height:64px;padding:8px;border-right:0}
+.day[data-wd="6"]{border-bottom:3px solid var(--line)}
+.day:last-child{border-bottom:0}
+button.num{flex-direction:column;justify-content:center;gap:0;min-height:48px;font-size:20px;line-height:1.15}
+.num .wd{display:block;font-size:12px;color:var(--acc);font-weight:800;letter-spacing:.04em;margin:0}
+.chips{flex-direction:row;flex-wrap:wrap;gap:8px}
+.item{max-width:100%}
+.chip{min-height:44px;font-size:16px;padding:4px 14px;border-radius:8px}
+button.lixo{min-height:44px;width:48px;border-radius:8px;margin-left:8px}
+button.add{display:grid;place-items:center;width:48px;min-height:48px;padding:0;font-size:24px;border-color:var(--soft);color:var(--mute)}
+#hBar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+#hBar button{padding:0 8px}
+#hBar #bSair{border-color:var(--soft)}
+#fPer label.f{flex:1 1 calc(50% - 5px);max-width:none}
+#fPer button{flex:1 1 auto}
+#navRow{justify-content:center!important}
+#mes{min-width:8em}
+}
+#cPrevia{margin:12px 0 16px;border-color:var(--acc)}
+#cPrevia h2{margin-bottom:4px}
+#cPrevia ul{margin:8px 0 0;padding-left:1.2em}
+#bPrevia{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;background:var(--panel);border:2px solid var(--acc);border-radius:10px;padding:10px 12px;margin-top:12px}
+#bPrevia b{flex:1 1 160px}
+#cPrevia[hidden],#bPrevia[hidden]{display:none}
+body.previa [inert]{opacity:.4}
+body.previa #toast{bottom:150px}
+@media(max-width:760px){#bPrevia:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#bPrevia b{grid-column:1/-1}#bPrevia button{padding:0 8px}}
+.datas{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.datas:empty{display:none}
+#dGerar select{width:100%}
+#cPrevia details{margin-top:10px}
+#cPrevia summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+#cPrevia summary::before{content:"▸"}
+#cPrevia details[open] summary::before{content:"▾"}
+#cPrevia details ul{margin-top:0}
 .grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;margin-top:24px}
 @media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1.5px solid var(--soft);border-radius:8px;padding:18px}
@@ -68,7 +128,7 @@ fieldset{border:1.5px solid var(--soft);border-radius:8px;padding:10px 12px;marg
 legend{font-size:14px;font-weight:700;padding:0 4px}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opt{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1.5px solid var(--soft);border-radius:8px;cursor:pointer;font-weight:600}
-.opt input{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.opt input{width:18px;height:18px;flex:none;accent-color:var(--acc);margin:0}
 .opt .dot{width:12px;height:12px;border-radius:50%;background:var(--c)}
 .opt:has(input:checked){border-color:var(--line)}
 .wd .opt{min-width:56px;justify-content:center;padding:0 8px}
@@ -135,10 +195,11 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px s
 <header class="band"><div class="wrap">
   <div>
     <h1>Escala de folgas</h1>
-    <p class="sub">Clique em um dia para marcar quem folga, ou lance um período inteiro.</p>
+    <p class="sub">Toque em um dia para marcar quem folga. Para mudar de dia, segure o nome e arraste.</p>
   </div>
-  <div class="bar">
+  <div class="bar" id="hBar">
     <button id="bLancar" class="pri" type="button">Lançar folga</button>
+    <button id="bGerar" type="button">Gerar escala</button>
     <button id="bEquipe" type="button">Funcionários</button>
     <button id="bAvisar" type="button">Avisar equipe</button>
     <button id="bExport" type="button">Exportar Excel</button>
@@ -148,7 +209,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px s
 
 <main class="band" style="padding-top:0"><div class="wrap">
   <nav class="tabs" id="tabs" aria-label="Setores"></nav>
-  <div class="bar" style="justify-content:space-between">
+  <div class="bar" id="navRow" style="justify-content:space-between">
     <div class="nav">
       <button id="bPrev" type="button" aria-label="Mês anterior">‹</button>
       <div id="mes" aria-live="polite"></div>
@@ -163,8 +224,17 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px s
     <button type="submit" class="pri">Filtrar</button>
     <button type="button" class="ghost" id="pLimpar" hidden>Limpar filtro</button>
   </form>
-  <div class="cal" id="cal" role="grid">
+  <section class="card" id="cPrevia" hidden></section>
+  <div class="cal" id="cal">
     <div class="dow">SEG</div><div class="dow">TER</div><div class="dow">QUA</div><div class="dow">QUI</div><div class="dow">SEX</div><div class="dow">SAB</div><div class="dow">DOM</div>
+  </div>
+
+  <div id="bPrevia" hidden>
+    <b>Prévia, ainda não salva</b>
+    <button type="button" id="gDesc">Descartar</button>
+    <button type="button" id="gRegras">Mudar regras</button>
+    <button type="button" id="gOutra">Outra opção</button>
+    <button type="button" class="pri" id="gSalvar">Salvar escala</button>
   </div>
 
   <div class="grid2">
@@ -172,7 +242,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px s
       <h2 id="tResumo">Folgas no mês</h2>
       <div class="rows" id="resumo"></div>
     </section>
-    <section class="card">
+    <section class="card" id="cRegras">
       <h2>Regras</h2>
       <label class="f">Máximo de pessoas de folga no mesmo dia
         <input id="limite" type="number" min="0" step="1" inputmode="numeric" placeholder="Sem limite">
@@ -216,14 +286,45 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border:1.5px s
   <div class="foot"><button type="submit" class="pri">Fechar</button></div>
 </form></dialog>
 
+<dialog id="dGerar"><form class="dlg" id="fGerar" method="dialog">
+  <h2 id="tGerar" tabindex="-1" autofocus>Gerar escala</h2>
+  <div class="two">
+    <label class="f">De<input type="date" id="gIni" required></label>
+    <label class="f">Até<input type="date" id="gFim" required></label>
+  </div>
+  <div class="two">
+    <label class="f">Folgas por semana, por pessoa<input type="number" id="gFs" min="1" max="6" step="1" inputmode="numeric" required></label>
+    <label class="f">Máximo de folgas por dia<input type="number" id="gMax" min="1" step="1" inputmode="numeric" placeholder="Sem limite"></label>
+  </div>
+  <fieldset><legend>Dias da semana em que ninguém folga</legend><div class="opts wd" id="gWd"></div></fieldset>
+  <fieldset><legend>Datas em que ninguém folga</legend>
+    <div class="two" style="grid-template-columns:minmax(0,1fr) auto"><input type="date" id="gData" aria-label="Data sem folga"><button type="button" id="gAdd">Adicionar</button></div>
+    <div class="datas" id="gDatas"></div>
+  </fieldset>
+  <label class="f">Folga aos domingos, por pessoa<select id="gDom">
+    <option value="2">Pelo menos 1 a cada 2 domingos</option><option value="3">Pelo menos 1 a cada 3 domingos</option><option value="4">Pelo menos 1 a cada 4 domingos</option><option value="0">Sem regra</option>
+  </select></label>
+  <div>
+    <label class="opt"><input type="checkbox" id="gCostume" checked>Seguir o costume de cada pessoa</label>
+    <p class="hint" style="margin:6px 0 0">O app aprende com as folgas dos últimos 6 meses, e os meses mais recentes pesam mais. Um costume firme vale mais que a regra dos domingos e a dos 6 dias seguidos, e a prévia avisa quando isso acontecer.</p>
+  </div>
+  <fieldset><legend>Folgas já lançadas no período</legend><div class="opts">
+    <label class="opt"><input type="radio" name="gModo" value="manter" checked>Manter e completar</label>
+    <label class="opt"><input type="radio" name="gModo" value="refazer">Refazer do zero</label>
+  </div></fieldset>
+  <p class="hint" style="margin:0">O app também evita mais de 6 dias seguidos de trabalho. Nada é salvo antes de você conferir a prévia. Confirme as regras trabalhistas com o seu contador.</p>
+  <div class="warn" id="gAviso" role="alert" hidden></div>
+  <div class="foot"><button type="button" id="gCancel">Cancelar</button><button type="submit" class="pri" id="gOk">Gerar prévia</button></div>
+</form></dialog>
+
 <dialog id="dNovo" aria-labelledby="tNovo"><form class="dlg" id="fNovo" method="dialog">
   <h2 id="tNovo" tabindex="-1" autofocus></h2>
   <ul>
-    <li><b>Setores em abas:</b> cada setor tem seus funcionários, calendário e limite de folgas. Crie em “+ Setor” e clique duas vezes no nome da aba para renomear.</li>
-    <li><b>Filtro por período:</b> escolha De e Até, e o calendário mostra só esses dias. O Excel acompanha o filtro.</li>
-    <li><b>Aviso por WhatsApp:</b> cadastre o número em “Funcionários” e use “Avisar equipe” para abrir a conversa com as folgas da semana já escritas.</li>
-    <li><b>Remover cadastros:</b> agora dá para remover funcionários e setores criados por engano.</li>
-    <li><b>Correção:</b> adicionar uma folga em outro mês não apaga mais as folgas que já estavam no dia.</li>
+    <li><b>Gerador de escala:</b> em “Gerar escala”, diga as regras do setor, como dias sem folga e folgas por semana. O app monta uma prévia, e você ajusta antes de salvar.</li>
+    <li><b>Costume de cada pessoa:</b> o gerador aprende com os meses anteriores quem sempre folga em certos dias e repete isso no mês seguinte.</li>
+    <li><b>Arrastar folgas:</b> segure o nome e arraste para outro dia. No celular, segure por um instante antes de arrastar.</li>
+    <li><b>Remover com a lixeira:</b> toque uma vez no nome e a lixeira aparece ao lado. Dá para desfazer.</li>
+    <li><b>Novo visual no celular:</b> um dia por linha, com nomes e botões maiores.</li>
   </ul>
   <label><input type="checkbox" id="naoMostrar">Não mostrar novamente</label>
   <div class="foot"><button type="submit" class="pri">Entendi</button></div>
@@ -290,6 +391,10 @@ function semanas(){
   return out;
 }
 
+const lixeira=n=>`<button type="button" class="lixo" aria-label="Remover folga de ${esc(n)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>`;
+let marcado=null; // card selecionado: {k, id}
+let arr=null;     // arraste em andamento
+let previa=null;  // escala gerada e ainda não salva
 let abasHtml='',renomeando=false;
 function renderAbas(){
   if(renomeando)return;
@@ -299,6 +404,7 @@ function renderAbas(){
 }
 
 function render(){
+  if(arr){arr.pend=true;return} // não troca os cards no meio de um arraste
   $('mes').textContent=per?(per.de===per.ate?dma(per.de):dma(per.de)+' – '+dma(per.ate)):MESES[view.getMonth()]+' '+view.getFullYear();
   $('tResumo').textContent=per?'Folgas no período':'Folgas no mês';
   $('pLimpar').hidden=!per;$('bPrev').disabled=$('bNext').disabled=!!per;
@@ -309,12 +415,16 @@ function render(){
     if(per&&!dentro(d))return '<div class="day fora" aria-hidden="true"></div>';
     const mesTag=per&&(k===per.de||d.getDate()===1)?`<small>${MESES[d.getMonth()].slice(0,3)}</small>`:'';
     const out=!dentro(d), over=lim&&ids.length>lim;
-    const chips=ids.map(id=>{const n=nome(id);return `<span class="chip" style="--c:${esc(cor(id))}"><span class="f">${esc(n)}</span><span class="s">${esc(n.slice(0,3))}</span></span>`}).join('');
-    return `<button type="button" class="day${out?' out':''}${k===hoje?' today':''}${over?' over':''}" data-k="${k}" aria-label="${d.getDate()} de ${MESES[d.getMonth()]}: ${ids.length?esc(ids.map(nome).join(', ')):'sem folgas'}"><span class="num"><span>${d.getDate()}${mesTag}</span>${over?`<span class="cnt">${ids.length}/${lim}</span>`:''}</span><span class="chips">${chips}</span></button>`;
+    const chips=ids.map(id=>{
+      const n=esc(nome(id)),m=marcado&&marcado.k===k&&marcado.id===id,nv=previa&&!(previa.base[k]||[]).includes(id);
+      return `<span class="item${m?' marcado':''}${nv?' novo':''}"><span class="chip" role="button" tabindex="0" data-id="${esc(id)}" aria-pressed="${!!m}" aria-label="Folga de ${n}" style="--c:${esc(cor(id))}"><b>${n}</b></span>${m?lixeira(nome(id)):''}</span>`;
+    }).join('');
+    const wd=(d.getDay()+6)%7,rot=`${d.getDate()} de ${MESES[d.getMonth()]}`;
+    return `<div class="day${out?' out':''}${k===hoje?' today':''}${over?' over':''}" data-k="${k}" data-wd="${wd}"><button type="button" class="num" aria-label="Abrir ${rot}"><small class="wd">${WD[wd]}</small><span class="n">${d.getDate()}${mesTag}</span>${over?`<b class="cnt">${ids.length}/${lim}</b>`:''}</button><div class="chips">${chips}</div><button type="button" class="add" aria-label="Marcar folga em ${rot}">+</button></div>`;
   }).join('');
   const cal=$('cal');
-  [...cal.querySelectorAll('.day')].forEach(e=>e.remove());
-  cal.insertAdjacentHTML('beforeend',cells);
+  const tp=document.createElement('template');tp.innerHTML=cells;
+  cal.replaceChildren(...cal.querySelectorAll('.dow'),tp.content); // de uma vez só, para a página não encolher e subir
   // resumo do mês ou do período filtrado
   const cont={};
   for(const[k,ids] of Object.entries(folgas)){if(dentro(parse(k)))ids.forEach(id=>cont[id]=(cont[id]||0)+1)}
@@ -322,6 +432,7 @@ function render(){
   const max=Math.max(1,...lista.map(([id])=>cont[id]||0));
   $('resumo').innerHTML=lista.length?lista.map(([id,f])=>`<div class="row" style="--c:${esc(f.cor)}"><span>${esc(f.nome)}</span><span class="track"><i style="width:${(cont[id]||0)/max*100}%"></i></span><b>${cont[id]||0}</b></div>`).join(''):'<p class="hint">Nenhum funcionário cadastrado ainda. Use o botão Funcionários.</p>';
   if(document.activeElement!==$('limite'))$('limite').value=limite()??'';
+  renderPrevia();
 }
 
 function status(msg,err){const s=$('status');s.textContent=msg;s.classList.toggle('err',!!err)}
@@ -385,25 +496,44 @@ $('fLanc').addEventListener('submit',async e=>{
 $('bLimpar').addEventListener('click',()=>{if(unico)aplicar({[unico]:[]},'Dia limpo.');$('dLanc').close()});
 
 /* ---------- gravação ---------- */
-async function aplicar(mudancas,msg,semUndo){
-  const antes={};
-  for(const[k,ids] of Object.entries(mudancas)){antes[k]=[...(folgas[k]||[])];if(ids.length)folgas[k]=ids;else delete folgas[k]}
-  render();
-  if(!semUndo)toast(msg,()=>aplicar(antes,'Alteração desfeita.',true));
+let fila=Promise.resolve(); // grava uma alteração por vez, na ordem em que foram feitas
+function aplicar(mudancas,msg,semUndo){
+  const ins=[],del=[];
+  for(const[k,ids] of Object.entries(mudancas)){
+    const a=folgas[k]||[];
+    ids.filter(x=>!a.includes(x)).forEach(id=>ins.push({data:k,funcionario_id:id}));
+    a.filter(x=>!ids.includes(x)).forEach(id=>del.push({data:k,funcionario_id:id}));
+    if(ids.length)folgas[k]=ids;else delete folgas[k];
+  }
+  marcado=null;render();
+  if(!semUndo)toast(msg,async()=>{
+    // desfaz só o que esta alteração fez, mesmo que o mês na tela já seja outro
+    const ds=[...new Set([...ins,...del].map(r=>r.data))].sort(),volta={};
+    try{await atualizarDias(ds)}catch{status('Não foi possível desfazer. Tente de novo.',true);return}
+    ds.forEach(k=>volta[k]=(folgas[k]||[]).filter(id=>!ins.some(r=>r.data===k&&r.funcionario_id===id)));
+    del.forEach(r=>{if(funcs[r.funcionario_id]&&!volta[r.data].includes(r.funcionario_id))volta[r.data].push(r.funcionario_id)});
+    aplicar(volta,'',true);
+  });
+  if(previa||!(ins.length||del.length))return fila;
+  return fila=fila.then(()=>gravar(ins,del));
+}
+async function gravar(ins,del){
   try{
-    const ins=[],del={};
-    for(const[k,ids] of Object.entries(mudancas)){
-      ids.filter(x=>!antes[k].includes(x)).forEach(id=>ins.push({data:k,funcionario_id:id}));
-      antes[k].filter(x=>!ids.includes(x)).forEach(id=>(del[id]||=[]).push(k));
-    }
-    for(const[id,ds] of Object.entries(del))for(let i=0;i<ds.length;i+=200){
-      const r=await sb.from('folgas').delete().eq('funcionario_id',id).in('data',ds.slice(i,i+200));if(r.error)throw r.error;
-    }
+    // primeiro inclui, depois remove: se a conexão cair no meio de uma mudança de dia, a folga não se perde
     for(let i=0;i<ins.length;i+=500){
       const r=await sb.from('folgas').upsert(ins.slice(i,i+500),{onConflict:'data,funcionario_id',ignoreDuplicates:true});if(r.error)throw r.error;
     }
+    const por={};del.forEach(r=>(por[r.funcionario_id]||=[]).push(r.data));
+    for(const[id,ds] of Object.entries(por))for(let i=0;i<ds.length;i+=200){
+      const r=await sb.from('folgas').delete().eq('funcionario_id',id).in('data',ds.slice(i,i+200));if(r.error)throw r.error;
+    }
     status('Tudo salvo.');
-  }catch(err){status('Não foi possível salvar ('+(err?.message||'erro')+'). Recarregando os dados…',true);carregarFolgas()}
+  }catch(err){
+    const m='Não foi possível salvar ('+(err?.message||'erro')+'). ';
+    undo=null;$('toast').classList.remove('on');
+    if(!previa)setTimeout(()=>carregarFolgas().then(()=>status(m+'A tela mostra o que está salvo.',true)));
+    status(m+'Recarregando os dados…',true);
+  }
 }
 function toast(msg,fn){
   undo=fn;$('tMsg').textContent=msg;$('toast').classList.add('on');
@@ -486,7 +616,7 @@ $('limite').addEventListener('change',()=>{
 });
 
 /* ---------- novidades da versão ---------- */
-const VERSAO='0.2'; // ao lançar outra versão, mude aqui e atualize a lista em #dNovo: o aviso volta a aparecer para todos
+const VERSAO='0.3'; // ao lançar outra versão, mude aqui e atualize a lista em #dNovo: o aviso volta a aparecer para todos
 const lerOculta=()=>{try{return localStorage.getItem('novidades-ocultas')===VERSAO}catch{return false}};
 function abrirNovidades(){$('naoMostrar').checked=lerOculta();if(!document.querySelector('dialog[open]'))$('dNovo').showModal()}
 $('tNovo').textContent='Novidades da versão '+VERSAO;
@@ -581,6 +711,7 @@ function pedirRemoverSetor(row){
       avisoSetor(error.code==='23503'?'Este setor tem funcionários. Remova-os primeiro ou use Desativar.':'Não foi possível remover ('+error.message+').');return;
     }
     if(id===setor)mudarSetor(outro[0]);
+    sb.from('config').delete().eq('chave','regras:'+id).then(()=>{});
     delete setores[id];render();renderSetores();
   },renderSetores);
 }
@@ -614,11 +745,113 @@ $('bAddSetor').addEventListener('click',criarSetor);
 $('novoSetor').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();criarSetor()}});
 
 /* ---------- navegação ---------- */
-$('cal').addEventListener('click',e=>{const d=e.target.closest('.day[data-k]');if(!d)return;if(!pronto){status('Aguarde os dados carregarem.',true);return}abrir(d.dataset.k)});
+let ignorarClique=false,marcadoEm=0;
+const acharChip=m=>m&&document.querySelector(`.day[data-k="${m.k}"] .chip[data-id="${CSS.escape(m.id)}"]`);
+// marca ou desmarca só o card, sem redesenhar o calendário
+function pintarMarcado(m,sim){
+  const c=acharChip(m);if(!c)return;
+  const it=c.parentElement;it.classList.toggle('marcado',sim);c.setAttribute('aria-pressed',sim);
+  it.querySelector('.lixo')?.remove();if(sim)it.insertAdjacentHTML('beforeend',lixeira(nome(m.id)));
+}
+function marcar(k,id){
+  const igual=marcado&&marcado.k===k&&marcado.id===id;
+  desmarcar();if(igual)return;
+  marcado={k,id};marcadoEm=Date.now();pintarMarcado(marcado,true);
+}
+function desmarcar(){if(marcado){pintarMarcado(marcado,false);marcado=null}}
+const tirar=(k,id)=>aplicar({[k]:(folgas[k]||[]).filter(x=>x!==id)},'Folga de '+nome(id)+' em '+dm(k)+' removida.');
+function mover(id,de,para){
+  if(!(folgas[de]||[]).includes(id))return;
+  if((folgas[para]||[]).includes(id)){status(nome(id)+' já folga em '+dm(para)+'.',true);return}
+  const novo=[...(folgas[para]||[]),id],lim=limite();
+  aplicar({[para]:novo,[de]:folgas[de].filter(x=>x!==id)},nome(id)+': '+dm(de)+' → '+dm(para)+(lim&&novo.length>lim?' (acima do limite do dia)':'')+'.');
+}
+$('cal').addEventListener('click',e=>{
+  if(ignorarClique)return;
+  const d=e.target.closest('.day[data-k]');if(!d){desmarcar();return}
+  if(!pronto){status('Aguarde os dados carregarem.',true);return}
+  const k=d.dataset.k;
+  if(e.target.closest('.lixo')){if(Date.now()-marcadoEm>400)tirar(marcado.k,marcado.id);return} // a espera evita apagar num clique duplo
+  const c=e.target.closest('.chip');
+  if(c){marcar(k,c.dataset.id);return}
+  if(marcado){desmarcar();return}
+  abrir(k);
+});
+$('cal').addEventListener('keydown',e=>{
+  const c=e.target.closest('.chip');if(!c||!pronto)return;
+  const k=c.closest('.day').dataset.k;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();marcar(k,c.dataset.id)}
+  else if(e.key==='Delete'){e.preventDefault();tirar(k,c.dataset.id)}
+});
+document.addEventListener('click',e=>{if(marcado&&!ignorarClique&&e.target.isConnected&&!e.target.closest('#cal'))desmarcar()});
+
+// arrastar: no mouse começa ao mover; no toque, depois de segurar um instante (senão é rolagem da tela)
+function pegar(e,x,y){
+  const c=e.target.closest('.chip');if(!c||!pronto)return false;
+  arr={id:c.dataset.id,k:c.closest('.day').dataset.k,chip:c,x,y,x0:x,y0:y,ativo:false,alvo:null,timer:0};return true;
+}
+function comecar(){
+  arr.ativo=true;
+  const g=arr.chip.cloneNode(true);g.classList.add('fantasma');g.removeAttribute('tabindex');document.body.append(g);arr.g=g;
+  arr.chip.classList.add('origem');document.body.classList.add('arrastando');
+  andar(arr.x,arr.y);requestAnimationFrame(rolar);
+}
+function andar(x,y){
+  arr.x=x;arr.y=y;
+  const w=arr.g.offsetWidth,h=arr.g.offsetHeight;
+  arr.g.style.transform=`translate(${Math.max(4,Math.min(innerWidth-w-4,x-w/2))}px,${y-h-(arr.toque?18:-8)}px)`;
+  const d=document.elementFromPoint(x,y)?.closest('.day[data-k]')||null;
+  if(d!==arr.alvo){
+    arr.alvo?.classList.remove('alvo','nao');arr.alvo=d;
+    if(d&&d.dataset.k!==arr.k)d.classList.add((folgas[d.dataset.k]||[]).includes(arr.id)?'nao':'alvo');
+  }
+}
+function rolar(){ // perto da borda, a tela acompanha
+  if(!arr?.ativo)return;
+  const baixo=innerHeight-(previa?$('bPrevia').offsetHeight:0),v=arr.y<48?-8:arr.y>baixo-48?8:0;
+  if(!v)arr.borda=0;
+  else if(!arr.borda)arr.borda=Date.now();
+  else if(Date.now()-arr.borda>400){scrollBy(0,v);andar(arr.x,arr.y)} // espera um instante, para não fugir do dia ao soltar perto da borda
+  requestAnimationFrame(rolar);
+}
+function largar(vale){
+  const a=arr;if(!a)return;
+  clearTimeout(a.timer);arr=null;
+  if(a.ativo){
+    a.g.remove();a.chip.classList.remove('origem');a.alvo?.classList.remove('alvo','nao');document.body.classList.remove('arrastando');
+    ignorarClique=true;setTimeout(()=>ignorarClique=false,50);
+  }
+  if(a.pend)render();
+  if(a.ativo&&vale&&a.alvo){const k=a.alvo.dataset.k;if(k!==a.k)mover(a.id,a.k,k);else if(a.toque&&!marcado)marcar(k,a.id)}
+}
+$('cal').addEventListener('mousedown',e=>{if(e.button===0&&!arr)pegar(e,e.clientX,e.clientY)});
+document.addEventListener('mousemove',e=>{
+  if(!arr||arr.toque)return;
+  if(!(e.buttons&1)){largar(false);return}
+  if(!arr.ativo){if(Math.hypot(e.clientX-arr.x0,e.clientY-arr.y0)<6)return;comecar()}
+  andar(e.clientX,e.clientY);
+});
+document.addEventListener('mouseup',()=>{if(arr&&!arr.toque)largar(true)});
+$('cal').addEventListener('touchstart',e=>{
+  if(arr){largar(false);return}
+  const p=e.touches[0];if(e.touches.length>1||!pegar(e,p.clientX,p.clientY))return;
+  arr.toque=true;arr.timer=setTimeout(()=>{if(arr){comecar();navigator.vibrate?.(15)}},300);
+},{passive:true});
+$('cal').addEventListener('touchmove',e=>{
+  if(!arr)return;const p=e.touches[0];
+  if(!arr.ativo){if(Math.hypot(p.clientX-arr.x0,p.clientY-arr.y0)>10)largar(false);return}
+  e.preventDefault();andar(p.clientX,p.clientY);
+},{passive:false});
+$('cal').addEventListener('touchend',e=>{if(arr){if(arr.ativo)e.preventDefault();largar(true)}});
+$('cal').addEventListener('touchcancel',()=>largar(false));
+$('cal').addEventListener('contextmenu',e=>{if(arr?.toque)e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(arr)largar(false);else desmarcar()}});
+addEventListener('blur',()=>{if(arr&&!arr.toque)largar(false)});
+
 $('bLancar').addEventListener('click',()=>{if(setor)abrir(null)});
 $('bPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render();carregarFolgas()});
 $('bNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render();carregarFolgas()});
-$('bHoje').addEventListener('click',()=>{limparFiltro();const t=new Date();view=new Date(t.getFullYear(),t.getMonth(),1);render();carregarFolgas()});
+$('bHoje').addEventListener('click',()=>{limparFiltro();const t=new Date();view=new Date(t.getFullYear(),t.getMonth(),1);render();carregarFolgas().then(()=>{if(matchMedia('(max-width:760px)').matches)document.querySelector('.today')?.scrollIntoView({block:'center'})})});
 document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.matches('input'))return;if(e.key==='ArrowLeft')$('bPrev').click();if(e.key==='ArrowRight')$('bNext').click()});
 
 /* ---------- filtro por período ---------- */
@@ -631,6 +864,299 @@ $('fPer').addEventListener('submit',e=>{
 });
 function limparFiltro(){per=null;$('fPer').reset()}
 $('pLimpar').addEventListener('click',()=>{limparFiltro();render();carregarFolgas()});
+
+/* ---------- gerador de escala ---------- */
+const MAX_SEGUIDOS=6;
+const segunda=k=>mais(k,-((parse(k).getDay()+6)%7));
+const entre=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5); // dias de a até b
+let gDatas=[];
+const gAviso=m=>{$('gAviso').textContent=m;$('gAviso').hidden=!m};
+function renderDatas(){
+  gDatas.sort();
+  $('gDatas').innerHTML=gDatas.map(k=>`<button type="button" data-k="${k}" aria-label="Tirar ${dma(k)}">${dma(k)} ✕</button>`).join('');
+}
+async function abrirGerador(manterDatas){
+  if(!setor)return;
+  if(!ativos().length){status('Cadastre os funcionários deste setor antes de gerar a escala.',true);return}
+  const s=setor;let r={};
+  const{data}=await sb.from('config').select('valor').eq('chave','regras:'+s);
+  if(s!==setor||document.querySelector('dialog[open]'))return;
+  if(data?.[0]?.valor&&typeof data[0].valor==='object')r=data[0].valor;
+  if(!manterDatas){
+    const h=new Date();let a=view;
+    if(a<=h)a=new Date(h.getFullYear(),h.getMonth()+1,1); // mês atual ou passado: sugere o próximo
+    $('gIni').value=per?per.de:key(a);$('gFim').value=per?per.ate:key(new Date(a.getFullYear(),a.getMonth()+1,0));
+    document.querySelector('[name=gModo][value=manter]').checked=true;
+  }
+  $('gCostume').checked=r.costume!==false;
+  $('gFs').value=r.fs??2;$('gMax').value=limite()??'';$('gDom').value=String(r.dom??2);
+  const wd=new Set(Array.isArray(r.wd)?r.wd:[]);
+  $('gWd').innerHTML=WD.map((w,i)=>`<label class="opt"><input type="checkbox" value="${i}"${wd.has(i)?' checked':''}>${w}</label>`).join('');
+  gDatas=(Array.isArray(r.datas)?r.datas:[]).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&k>=mais(key(new Date()),-31));$('gData').value='';renderDatas();
+  $('tGerar').textContent='Gerar escala · '+setores[setor].nome;gAviso('');
+  $('dGerar').showModal();
+}
+$('bGerar').addEventListener('click',()=>abrirGerador(false));
+$('gCancel').addEventListener('click',()=>$('dGerar').close());
+$('gAdd').addEventListener('click',()=>{const k=$('gData').value;if(k&&!gDatas.includes(k))gDatas.push(k);$('gData').value='';renderDatas()});
+$('gDatas').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){gDatas=gDatas.filter(k=>k!==b.dataset.k);renderDatas()}});
+$('fGerar').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if($('gData').value)$('gAdd').click(); // data escolhida e não adicionada também vale
+  let de=$('gIni').value,ate=$('gFim').value;if(ate<de)[de,ate]=[ate,de];
+  if(entre(de,ate)>92){gAviso('Escolha um período de até 3 meses.');return}
+  const wd=[...$('gWd').querySelectorAll('input:checked')].map(i=>+i.value),max=parseInt($('gMax').value,10)||null;
+  if(wd.length===7){gAviso('Deixe pelo menos um dia da semana liberado para folga.');return}
+  const regras={fs:+$('gFs').value,dom:+$('gDom').value,wd,datas:gDatas,costume:$('gCostume').checked};
+  const ctx={...regras,de,ate,max,manter:document.querySelector('[name=gModo]:checked').value==='manter',ids:ativos().map(([id])=>id)};
+  $('gOk').disabled=true;gAviso('');
+  try{
+    await fila;
+    ctx.hist=await lerFolgas(mais(segunda(de),-7*SEMANAS_HIST),mais(segunda(ate),6));
+    ctx.hab=ctx.costume?aprender(ctx):{};
+  }catch{gAviso('Não foi possível ler as folgas atuais. Tente de novo.');return}
+  finally{$('gOk').disabled=false}
+  sb.from('config').upsert({chave:'regras:'+setor,valor:regras}).then(({error})=>{if(error)status('A prévia foi gerada, mas as regras não ficaram guardadas.',true)});
+  if(max!==limite())salvarSetor(setor,{limite:max});
+  $('dGerar').close();
+  entrarPrevia(ctx);
+});
+// Quantas folgas a pessoa deve ter nos dias da semana que caem no período. Semana cortada pelo período vale proporcional.
+// Para quem tem costume, a semana cortada segue o costume: se a pessoa só folga no fim da semana, não força uma folga no começo.
+function cota(c,id,seg,n0,n1,fora){
+  if(n1-n0===6)return Math.max(0,c.fs-fora);
+  const h=c.hab[id];let q=0;
+  if(h)for(let i=n0;i<=n1;i++)q+=chance(h,seg,i);else q=c.fs*(n1-n0+1)/7;
+  return Math.max(0,Math.min(c.fs-fora,Math.round(q)));
+}
+/* Costume de cada pessoa, calculado a cada vez a partir das folgas salvas.
+   Procura um ciclo de 1 a 4 semanas (ex.: "toda quinta, e domingo a cada 2 semanas") e guarda, para cada semana do ciclo,
+   a chance de folga em cada dia. Cada mês para trás pesa 70% do seguinte: uma mudança recente aparece logo,
+   mas um mês fora do comum não apaga um acordo antigo. */
+const SEMANAS_HIST=26,PESO_MES=.7,MIN_SEMANAS=4;
+const numSemana=seg=>entre('2024-01-01',seg)/7; // 01/01/2024 foi segunda-feira
+const chance=(h,seg,i)=>h.p[numSemana(seg)%h.ciclo][i];
+function aprender(c){
+  const ate=segunda(c.de),mes=k=>+k.slice(0,4)*12+ +k.slice(5,7),out={};
+  for(const id of c.ids){
+    // semanas em que a pessoa teve folga; semana sem nenhuma (férias ou escala não lançada) não ensina nada
+    const obs=[];
+    for(let n=SEMANAS_HIST;n>=0;n--){
+      const s=mais(ate,-7*n),off=[],vis=[];
+      for(let i=0;i<7;i++){const k=mais(s,i);vis.push(k<c.de);off.push(k<c.de&&(c.hist[k]||[]).includes(id)?1:0)}
+      if(!vis[0]||!(off.includes(1)||(n===0&&obs.length)))continue;
+      obs.push({n:numSemana(s),off,vis,peso:PESO_MES**Math.max(0,mes(c.de)-mes(mais(s,3))-1)});
+    }
+    if(obs.filter(o=>o.vis[6]).length<MIN_SEMANAS)continue;
+    const media=c.fs/7;
+    const prever=(P,fase,i,sem)=>{let a=.25*media,b=.25;for(const o of obs)if(o!==sem&&o.n%P===fase&&o.vis[i]){a+=o.peso*o.off[i];b+=o.peso}return a/b};
+    // testa cada ciclo prevendo cada semana só com as outras, e fica com o que erra menos
+    const testar=P=>{
+      let erro=0,certo=0,total=0;
+      for(const o of obs){
+        const pv=o.off.map((_,i)=>prever(P,o.n%P,i,o));
+        o.off.forEach((v,i)=>{if(o.vis[i])erro+=o.peso*(v-pv[i])**2});
+        const q=o.off.reduce((x,y)=>x+y,0),top=pv.map((v,i)=>[o.vis[i]?v:-1,i]).sort((x,y)=>y[0]-x[0]).slice(0,q);
+        total+=o.peso*q;certo+=o.peso*top.filter(([,i])=>o.off[i]).length;
+      }
+      return{P,erro,acerto:certo/total};
+    };
+    let m=testar(1);const base=m.erro;
+    for(const P of [2,3,4]){
+      const q=new Array(P).fill(0);obs.forEach(o=>{if(o.vis[6])q[o.n%P]++});
+      if(Math.min(...q)<2)continue; // só acredita num ciclo que já se repetiu
+      const r=testar(P);if(r.erro<base*.85&&r.erro<m.erro*.97)m=r;
+    }
+    const h={ciclo:m.P,semanas:obs.length,p:Array.from({length:m.P},(_,f)=>Array.from({length:7},(_,i)=>prever(m.P,f,i)))};
+    // sem dia firme (mudou há pouco ou varia), a chance de cada dia ainda serve de preferência, só que mais fraca que as regras
+    h.texto=m.acerto>=.5?descrever(h):'';h.firme=!!h.texto;
+    if(!h.firme){
+      const md=h.p[0].map((_,i)=>[h.p.reduce((s,f)=>s+f[i],0)/m.P,i]).sort((x,y)=>y[0]-x[0]).slice(0,c.fs).map(x=>x[1]).sort();
+      h.texto='sem dia firme; pelos últimos meses, mais '+md.map(i=>DIAS_SEG[i]).join(' e ');
+    }
+    out[id]=h;
+  }
+  return out;
+}
+const DIAS_SEG=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+function descrever(h){
+  const firme=(f,i)=>h.p[f][i]>=.6,lista=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l.at(-1):l[0];
+  const sempre=[],resto=h.p.map(()=>[]);
+  for(let i=0;i<7;i++){if(h.p.every((_,f)=>firme(f,i)))sempre.push(i);else h.p.forEach((_,f)=>{if(firme(f,i))resto[f].push(i)})}
+  const tx=sempre.map(i=>(i>4?'todo ':'toda ')+DIAS_SEG[i]),cada=' a cada '+h.ciclo+' semanas';
+  resto.forEach((l,f)=>{const g=resto[(f+1)%h.ciclo];if(l.includes(6)&&g.includes(0)){tx.push('domingo e a segunda seguinte'+cada);l.splice(l.indexOf(6),1);g.splice(g.indexOf(0),1)}});
+  if(h.ciclo===2&&resto[0].length&&resto[1].length)tx.push('alterna '+lista(resto[0].map(i=>DIAS_SEG[i]))+' com '+lista(resto[1].map(i=>DIAS_SEG[i])));
+  else resto.forEach(l=>{if(l.length)tx.push(lista(l.map(i=>DIAS_SEG[i]))+cada)});
+  return tx.join('; ');
+}
+/* Monta a escala em duas etapas, repetidas com sorteios diferentes; fica a combinação que menos quebra as regras:
+   1. reparte semana a semana, dando a vez a quem está há mais domingos sem folgar;
+   2. refina uma pessoa por vez, calculando o melhor plano dela para o período inteiro.
+   Trabalha com índices de dia (0 = segunda-feira, 4 semanas antes do período). */
+function escalar(c){
+  const base=mais(segunda(c.de),-28),a=entre(base,c.de),z=entre(base,c.ate),n=Math.floor(z/7)*7+7,np=c.ids.length;
+  const pos=Object.fromEntries(c.ids.map((id,i)=>[id,i])),fixo=c.ids.map(()=>new Uint8Array(n)),carga0=new Array(n).fill(0);
+  for(const[k,ids] of Object.entries(c.hist)){
+    const i=entre(base,k),no=i>=a&&i<=z;if(i<0||i>=n)continue;
+    ids.forEach(id=>{const p=pos[id];if(p===undefined){carga0[i]++;return}if(!no||c.manter){fixo[p][i]=1;carga0[i]++}});
+  }
+  const proib=new Set(c.datas.map(k=>entre(base,k))),livre=i=>!c.wd.includes(i%7)&&!proib.has(i);
+  // por pessoa: quanto custa folgar em cada dia fora do costume, e quantas folgas cabem em cada semana
+  const habito=c.ids.map(id=>{const h=c.hab[id];return h?Array.from({length:n},(_,i)=>1500*(1-chance(h,mais(base,i-i%7),i%7))):null});
+  const cotas=c.ids.map((id,p)=>Array.from({length:n/7},(_,s)=>{
+    const w=s*7,n0=Math.max(0,a-w),n1=Math.min(6,z-w);if(n0>6||n1<0)return 0;
+    let fora=0;for(let i=0;i<7;i++)if(i<n0||i>n1)fora+=fixo[p][w+i];
+    return cota(c,id,mais(base,w),n0,n1,fora);
+  }));
+  const ult0=fixo.map(f=>{for(let i=a-1;i>=0;i--)if(f[i])return i;return a-1});
+  const dom0=fixo.map(f=>{if(!f.subarray(0,a).some(x=>x))return 0;let q=0;for(let i=Math.floor(a/7)*7-1;i>=0&&!f[i];i-=7)q++;return q});
+  const metaDom=c.dom?Math.min(c.max||np,Math.ceil(np/c.dom)):0;
+  const combos=(l,k,s=0)=>k===0?[[]]:l.slice(s).flatMap((x,j)=>l.length-s-j<k?[]:combos(l,k-1,s+j+1).map(r=>[x,...r]));
+  // melhor plano de uma pessoa: guarda, semana a semana, o menor custo para cada (último dia de folga, domingos seguidos sem folga)
+  function plano(p,carga){
+    const f=fixo[p];let estados=new Map([['i',{u:ult0[p],d:Math.min(dom0[p],c.dom),custo:0,ant:null,cb:[]}]]);
+    for(let w=Math.floor(a/7)*7;w<=z;w+=7){
+      const i0=Math.max(w,a),i1=Math.min(w+6,z),dom=w+6,temDom=c.dom&&dom<=i1;let dentro=0;const vagos=[];
+      for(let i=w;i<w+7;i++){if(i<i0||i>i1)continue;if(f[i])dentro++;else if(livre(i)&&(!c.max||carga[i]<c.max))vagos.push(i)}
+      const falta=Math.max(0,cotas[p][w/7]-dentro),q=Math.min(falta,vagos.length);
+      const ops=combos(vagos,q).map(cb=>{
+        const dias=[];for(let i=i0;i<=i1;i++)if(f[i]||cb.includes(i))dias.push(i);
+        let s=(falta-q)*1000+Math.random()*6;for(const i of cb)s+=(carga[i]+1)**2*12/np+(habito[p]?habito[p][i]:0);
+        return{cb,dias,s,folgaDom:dias.includes(dom)};
+      });
+      const prox=new Map();
+      for(const e of estados.values())for(const o of ops){
+        let custo=e.custo+o.s,u=e.u,d=e.d;
+        for(const i of [...o.dias,i1+1]){const seg=i-u-1;if(seg>MAX_SEGUIDOS&&(i<=i1||i1===z))custo+=900+100*(seg-MAX_SEGUIDOS);if(i<=i1)u=i}
+        if(temDom){if(o.folgaDom){if(d+1<c.dom&&o.cb.includes(dom))custo+=30;d=0}else{if(d+1>=c.dom)custo+=500;d=Math.min(d+1,c.dom)}}
+        const ch=u+'/'+d,v=prox.get(ch);
+        if(!v||custo<v.custo)prox.set(ch,{u,d,custo,ant:e,cb:o.cb});
+      }
+      estados=prox;
+    }
+    let m=null;for(const e of estados.values())if(!m||e.custo<m.custo)m=e;
+    const dias=[];for(let e=m;e;e=e.ant)dias.push(...e.cb);
+    return{dias,custo:m.custo};
+  }
+  function repartir(carga){
+    const ult=ult0.slice(),dom=dom0.slice(),dias=c.ids.map(()=>[]);
+    for(let w=Math.floor(a/7)*7;w<=z;w+=7){
+      const i0=Math.max(w,a),i1=Math.min(w+6,z);
+      const ordem=c.ids.map((_,p)=>[p,Math.random()+(c.dom&&dom[p]+1>=c.dom?-.6:0)+dias[p].length*.5-(habito[p]?.8:0)]).sort((x,y)=>x[1]-y[1]);
+      for(const[p] of ordem){
+        const f=fixo[p];let dentro=0;const vagos=[];
+        for(let i=w;i<w+7;i++){if(i<i0||i>i1)continue;if(f[i])dentro++;else if(livre(i)&&(!c.max||carga[i]<c.max))vagos.push(i)}
+        const q=Math.min(Math.max(0,cotas[p][w/7]-dentro),vagos.length);
+        let bom=[],custo=Infinity;
+        for(const cb of combos(vagos,q)){
+          let s=Math.random()*6,u=ult[p];
+          for(let i=i0;i<=i1;i++){if(f[i]||cb.includes(i))u=i;else if(i-u>MAX_SEGUIDOS)s+=1000}
+          if(c.dom&&w+6<=i1){const tem=f[w+6]||cb.includes(w+6);if(!tem&&dom[p]+1>=c.dom)s+=500;if(tem)s+=carga[w+6]<metaDom?-15:25}
+          for(const i of cb)s+=(carga[i]+1)**2*12/np+(habito[p]?habito[p][i]:0);
+          if(s<custo){custo=s;bom=cb}
+        }
+        for(const i of bom){carga[i]++;dias[p].push(i)}
+        for(let i=i0;i<=i1;i++)if(f[i]||bom.includes(i))ult[p]=i;
+        if(w+6<=i1)dom[p]=f[w+6]||bom.includes(w+6)?0:dom[p]+1;
+      }
+    }
+    return dias;
+  }
+  let melhor=null,nota=Infinity;const fim=Date.now()+400;
+  for(let v=0;v<300&&(!v||Date.now()<fim);v++){
+    const carga=carga0.slice(),pl=repartir(carga).map(dias=>({dias,custo:0}));
+    for(let volta=0;volta<3;volta++){
+      const ordem=c.ids.map((_,p)=>[p,Math.random()]).sort((x,y)=>x[1]-y[1]);
+      for(const[p] of ordem){pl[p].dias.forEach(i=>carga[i]--);pl[p]=plano(p,carga);pl[p].dias.forEach(i=>carga[i]++)}
+      if(volta&&Date.now()>fim)break;
+    }
+    const off=fixo.map((f,p)=>{const g=f.slice();pl[p].dias.forEach(i=>g[i]=1);return g});
+    const doms=off.map(f=>{let q=0;for(let i=a;i<=z;i++)if(i%7===6)q+=f[i];return q});
+    let total=pl.reduce((s,x)=>s+Math.round(x.custo/100)*100,0)+(Math.max(...doms)-Math.min(...doms))*150;
+    const qts=pl.map((x,p)=>x.dias.length+fixo[p].subarray(a,z+1).reduce((q,v)=>q+v,0));total+=(Math.max(...qts)-Math.min(...qts))*200;
+    for(let i=a;i<=z;i++)total+=carga[i]**2/np;
+    if(total<nota){nota=total;melhor=off}
+  }
+  const out={};
+  for(let i=a;i<=z;i++){
+    const k=mais(base,i),ids=(c.hist[k]||[]).filter(id=>pos[id]===undefined||c.manter);
+    c.ids.forEach((id,p)=>{if(melhor[p][i]&&!ids.includes(id))ids.push(id)});
+    if(ids.length)out[k]=ids;
+  }
+  return out;
+}
+// Confere a escala que está na tela, inclusive depois de ajustes à mão
+function conferir(c){
+  const no=k=>k>=c.de&&k<=c.ate,tem=(id,k)=>((no(k)?folgas:c.hist)[k]||[]).includes(id),av=[];
+  for(const id of c.ids){
+    for(let s=segunda(c.de);s<=c.ate;s=mais(s,7)){
+      let d=0,f=0,n0=7,n1=0;for(let i=0;i<7;i++){const k=mais(s,i);if(no(k)){n0=Math.min(n0,i);n1=i;d+=tem(id,k)}else f+=tem(id,k)}
+      const q=cota(c,id,s,n0,n1,f);if(d<q)av.push(`${nome(id)}: ${d} de ${q} folga${q===1?'':'s'} na semana de ${dm(s)}.`);
+    }
+    let ini=c.de,achou=false;for(let i=1;i<=28&&!achou;i++)if(tem(id,mais(c.de,-i))){ini=mais(c.de,1-i);achou=true}
+    for(let k=c.de;k<=mais(c.ate,1);k=mais(k,1))if(k>c.ate||tem(id,k)){const q=entre(ini,k);if(q>MAX_SEGUIDOS)av.push(`${nome(id)}: ${q} dias seguidos de trabalho (${dm(ini)} a ${dm(mais(k,-1))}).`);ini=mais(k,1)}
+    if(c.dom){
+      let q=0;if(achou)for(let k=mais(segunda(c.de),-1),i=0;i<4&&!tem(id,k);i++,k=mais(k,-7))q++;
+      const fecha=ult=>{if(q>=c.dom&&ult>=c.de)av.push(`${nome(id)}: ${q} domingo${q===1?'':'s'} seguido${q===1?'':'s'} sem folga (até ${dm(ult)}).`)};
+      let k=mais(segunda(c.de),6);for(;k<=c.ate;k=mais(k,7))if(tem(id,k)){fecha(mais(k,-7));q=0}else q++;
+      fecha(mais(k,-7));
+    }
+  }
+  for(const id of c.ids){
+    const h=c.hab[id],fora=[];if(!h)continue;
+    for(let k=c.de;k<=c.ate;k=mais(k,1)){const s=segunda(k);if(chance(h,s,entre(s,k))>=.75&&!tem(id,k))fora.push(k)}
+    if(fora.length)av.push(`${nome(id)}: costuma folgar e ficou trabalhando em ${fora.slice(0,4).map(k=>DIAS[parse(k).getDay()]+' '+dm(k)).join(', ')}${fora.length>4?' e mais '+(fora.length-4):''}.`);
+  }
+  if(c.max)for(let k=c.de;k<=c.ate;k=mais(k,1)){const q=(folgas[k]||[]).length;if(q>c.max)av.push(`${dm(k)}: ${q} pessoas de folga, e o máximo é ${c.max}.`)}
+  return av;
+}
+function travar(s){['hBar','tabs','navRow','fPer','cRegras'].forEach(i=>$(i).inert=s);document.body.classList.toggle('previa',s)}
+function entrarPrevia(c){
+  undo=null;$('toast').classList.remove('on');
+  const antes=previa?previa.antes:{per,view};
+  const base={};for(const[k,ids] of Object.entries(c.hist))if(k>=c.de&&k<=c.ate)base[k]=ids;
+  previa={c,base,antes};carregando++;pronto=true;marcado=null; // carregando++ descarta leituras que ainda estejam chegando
+  per={de:c.de,ate:c.ate};$('pIni').value=c.de;$('pFim').value=c.ate;
+  view=parse(c.de);view.setDate(1);
+  folgas=escalar(c);travar(true);render();status('');
+  $('cPrevia').scrollIntoView({block:'start'});
+}
+function sairPrevia(){
+  const a=previa.antes;previa=null;undo=null;$('toast').classList.remove('on');travar(false);
+  per=a.per;view=a.view;$('pIni').value=per?.de||'';$('pFim').value=per?.ate||'';
+  folgas={};render();return carregarFolgas();
+}
+let costumesAbertos=!matchMedia('(max-width:760px)').matches; // no celular começa fechado, para a escala aparecer logo
+function textoCostumes(c){
+  if(!c.costume)return '';
+  const com=c.ids.filter(id=>c.hab[id]),firmes=com.filter(id=>c.hab[id].firme).length,sem=c.ids.filter(id=>!c.hab[id]);
+  return `<details${costumesAbertos?' open':''}><summary>Costumes que o app identificou (${firmes} de ${c.ids.length})</summary><ul>`
+    +com.map(id=>`<li><b>${esc(nome(id))}:</b> ${esc(c.hab[id].texto)}. <span class="hint">Visto em ${c.hab[id].semanas} semanas.</span></li>`).join('')
+    +(sem.length?`<li><b>Ainda sem histórico:</b> ${sem.map(id=>esc(nome(id))).join(', ')}. <span class="hint">São precisas pelo menos ${MIN_SEMANAS} semanas com folgas lançadas. Para estas pessoas valem só as regras.</span></li>`:'')+'</ul></details>';
+}
+$('cPrevia').addEventListener('toggle',e=>{if(e.target.isConnected)costumesAbertos=e.target.open},true);
+function renderPrevia(){
+  const visivel=!$('cPrevia').hidden,topo=$('cal').getBoundingClientRect().top;
+  $('cPrevia').hidden=$('bPrevia').hidden=!previa;if(!previa)return;
+  let novas=0,menos=0;
+  for(const k of new Set([...Object.keys(folgas),...Object.keys(previa.base)])){const n=folgas[k]||[],b=previa.base[k]||[];novas+=n.filter(x=>!b.includes(x)).length;menos+=b.filter(x=>!n.includes(x)).length}
+  const av=conferir(previa.c);
+  $('cPrevia').innerHTML=`<h2>Prévia da escala</h2><div>${novas} folga${novas===1?' nova':'s novas'}${menos?` e <b>${menos} que já existia${menos===1?'':'m'} ser${menos===1?'á removida':'ão removidas'}</b>`:''}. Arraste os nomes para ajustar antes de salvar.</div>`
+    +(av.length?`<div class="warn" style="margin-top:10px"><b>${av.length} ponto${av.length===1?'':'s'} para conferir</b><ul>${av.slice(0,6).map(x=>`<li>${esc(x)}</li>`).join('')}${av.length>6?`<li>e mais ${av.length-6}.</li>`:''}</ul></div>`:'<p style="margin:8px 0 0"><b>✓ Dentro de todas as regras escolhidas.</b></p>')
+    +textoCostumes(previa.c);
+  // os avisos acima mudam de altura a cada ajuste: compensa para o calendário não sair do lugar
+  if(visivel)scrollBy(0,$('cal').getBoundingClientRect().top-topo);
+}
+$('gDesc').addEventListener('click',sairPrevia);
+$('gOutra').addEventListener('click',()=>entrarPrevia(previa.c));
+$('gRegras').addEventListener('click',async()=>{await sairPrevia();abrirGerador(true)});
+$('gSalvar').addEventListener('click',()=>{
+  const nova=folgas,base=previa.base,mud={};
+  for(const k of new Set([...Object.keys(nova),...Object.keys(base)]))mud[k]=nova[k]||[];
+  previa=null;undo=null;travar(false);
+  folgas=Object.fromEntries(Object.entries(base).map(([k,v])=>[k,[...v]]));
+  aplicar(mud,'Escala salva.');
+});
 
 /* ---------- exportar para Excel ---------- */
 let xlP=null;
@@ -713,9 +1239,9 @@ async function lerFolgas(de,ate){ // o Supabase devolve no máximo 1000 linhas p
   }
 }
 async function carregarFolgas(){
-  const ds=semanas(),de=key(ds[0]),ate=key(ds[ds.length-1]),n=++carregando;pronto=false;
+  const ds=semanas(),de=key(ds[0]),ate=key(ds[ds.length-1]),n=++carregando;pronto=false;marcado=null;
   let r;
-  try{r=await lerFolgas(de,ate)}catch(err){if(n===carregando)status('Erro ao carregar folgas ('+(err?.message||'erro')+').',true);return}
+  try{await fila;r=await lerFolgas(de,ate)}catch(err){if(n===carregando)status('Erro ao carregar folgas ('+(err?.message||'erro')+').',true);return}
   if(n!==carregando)return;
   folgas=r;pronto=true;
   render();
@@ -724,7 +1250,8 @@ async function carregarFolgas(){
 // Busca no banco as folgas das datas escolhidas no diálogo, que podem estar fora do que aparece na tela.
 // Sem isso, "Adicionar" apagaria as folgas já existentes nesses dias.
 async function atualizarDias(ds){
-  if(!ds.length)return;
+  if(!ds.length||previa)return; // na prévia, vale o que está na tela
+  await fila;
   const r=await lerFolgas(ds[0],ds[ds.length-1]);
   ds.forEach(k=>{if(r[k])folgas[k]=r[k];else delete folgas[k]});
 }
@@ -746,7 +1273,7 @@ if(sb){
   let atual=null;
   sb.auth.onAuthStateChange((ev,session)=>{const id=session?.user?.id??null;if(id!==atual){atual=id;entrou(session)}});
   // recarrega ao voltar para a aba (pega alterações feitas em outro aparelho)
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&atual&&!document.querySelector('dialog[open]'))carregarTudo()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&atual&&!previa&&!arr&&!document.querySelector('dialog[open]'))carregarTudo()});
 }
 }
 </script>
