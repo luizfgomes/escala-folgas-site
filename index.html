@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Escala de folgas</title>
-<meta name="claude:search" content="Calendário mensal de folgas da equipe, de segunda a domingo. Clique em um dia ou escolha um período para marcar quais funcionárias folgam, cadastre a equipe, veja o total de folgas de cada uma no mês e exporte o mês para Excel. Parecido com uma escala de plantão ou um quadro de folgas.">
+<meta name="claude:search" content="Calendário mensal de folgas da equipe, de segunda a domingo. Clique em um dia ou escolha um período para marcar quais funcionários folgam, cadastre a equipe, veja o total de folgas de cada uma no mês e exporte o mês para Excel. Parecido com uma escala de plantão ou um quadro de folgas.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -74,7 +74,7 @@ legend{font-size:14px;font-weight:700;padding:0 4px}
 .wd .opt{min-width:56px;justify-content:center;padding:0 8px}
 .warn{background:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px}
 .foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-.emp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.emp{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center}
 .emp .dot{width:14px;height:14px;border-radius:50%;background:var(--c)}
 .emp.off input{color:var(--mute);text-decoration:line-through}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 16px;border-radius:10px;display:none;align-items:center;gap:12px;z-index:5;max-width:calc(100vw - 32px)}
@@ -92,6 +92,15 @@ body:not(.auth) #app{display:none}
 .today .num small{color:#fff}
 .day.fora{background:var(--out);cursor:default}
 .nav button:disabled{visibility:hidden}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);margin-bottom:18px}
+.tabs button{border-color:transparent;background:transparent;border-radius:8px 8px 0 0;color:var(--mute);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff}
+.tabs button{touch-action:manipulation}
+.tabs input{font-weight:600;min-height:44px;width:12em;max-width:100%}
+.emp button{padding:0 12px}
+.emp .conf{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;background:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px}
+.emp .conf span{flex:1 1 200px}
+@media(max-width:560px){.emp{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.emp>input{grid-column:2/-1}.emp>[data-act=tog]{grid-column:2}}
 </style>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
@@ -115,13 +124,14 @@ body:not(.auth) #app{display:none}
   </div>
   <div class="bar">
     <button id="bLancar" class="pri" type="button">Lançar folga</button>
-    <button id="bEquipe" type="button">Funcionárias</button>
+    <button id="bEquipe" type="button">Funcionários</button>
     <button id="bExport" type="button">Exportar Excel</button>
     <button id="bSair" type="button" class="ghost">Sair</button>
   </div>
 </div></header>
 
 <main class="band" style="padding-top:0"><div class="wrap">
+  <nav class="tabs" id="tabs" aria-label="Setores"></nav>
   <div class="bar" style="justify-content:space-between">
     <div class="nav">
       <button id="bPrev" type="button" aria-label="Mês anterior">‹</button>
@@ -178,13 +188,26 @@ body:not(.auth) #app{display:none}
 </form></dialog>
 
 <dialog id="dEquipe"><form class="dlg" id="fEquipe" method="dialog">
-  <h2>Funcionárias</h2>
-  <p class="hint" style="margin:0">Mude o nome direto no campo. Quem sai da equipe pode ser desativada: o histórico de folgas continua guardado.</p>
+  <h2 id="tEquipe">Funcionários</h2>
+  <p class="hint" style="margin:0">Mude o nome direto no campo. Quem sai da equipe pode ser desativado, e o histórico de folgas continua guardado. Use Remover só para cadastro errado: apaga também as folgas.</p>
   <div class="rows" id="lstEquipe"></div>
+  <div class="warn" id="avEquipe" hidden></div>
   <div class="two" style="grid-template-columns:minmax(0,1fr) auto">
-    <input type="text" id="novoNome" placeholder="Nome da nova funcionária" aria-label="Nome da nova funcionária">
+    <input type="text" id="novoNome" placeholder="Nome do novo funcionário" aria-label="Nome do novo funcionário">
     <button type="button" id="bAdd">Adicionar</button>
   </div>
+  <div class="foot"><button type="submit" class="pri">Fechar</button></div>
+</form></dialog>
+
+<dialog id="dSetores"><form class="dlg" id="fSetores" method="dialog">
+  <h2>Setores</h2>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) auto">
+    <input type="text" id="novoSetor" placeholder="Nome do novo setor" aria-label="Nome do novo setor" maxlength="60">
+    <button type="button" id="bAddSetor">Criar</button>
+  </div>
+  <p class="hint" style="margin:0">Mude o nome direto no campo. Um setor desativado some das abas, mas o histórico continua guardado. Só dá para remover um setor sem funcionários.</p>
+  <div class="rows" id="lstSetores"></div>
+  <div class="warn" id="avSetor" hidden></div>
   <div class="foot"><button type="submit" class="pri">Fechar</button></div>
 </form></dialog>
 
@@ -202,15 +225,18 @@ const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agos
 const WD=['SEG','TER','QUA','QUI','SEX','SAB','DOM'];
 const CORES=['#c8371e','#1f5fa8','#9a6a12','#127a7a','#7b3f8c','#4a5563','#b0306a','#3d6b2a','#8a4b2a','#2b4c7e'];
 
-let db=null, funcs={}, folgas={}, cfg={}, loaded={f:false,g:false};
+let db=null, funcs={}, folgas={}, setores={}, setor=null;
 let view=new Date(); view=new Date(view.getFullYear(),view.getMonth(),1);
 let undo=null, toastT=null;
 
-const ativos=()=>Object.entries(funcs).filter(([,f])=>f.ativo!==false).sort((a,b)=>(a[1].ordem??99)-(b[1].ordem??99)||a[1].nome.localeCompare(b[1].nome));
-const todas=()=>Object.entries(funcs).sort((a,b)=>(a[1].ordem??99)-(b[1].ordem??99)||a[1].nome.localeCompare(b[1].nome));
+const doSetor=()=>Object.entries(funcs).filter(([,f])=>f.setor_id===setor);
+const ativos=()=>doSetor().filter(([,f])=>f.ativo!==false).sort((a,b)=>(a[1].ordem??99)-(b[1].ordem??99)||a[1].nome.localeCompare(b[1].nome));
+const todas=()=>doSetor().sort((a,b)=>(a[1].ordem??99)-(b[1].ordem??99)||a[1].nome.localeCompare(b[1].nome));
 const nome=id=>funcs[id]?.nome??'?';
 const cor=id=>funcs[id]?.cor??'#4a5563';
-const limite=()=>Number.isFinite(cfg.limite)&&cfg.limite>0?cfg.limite:null;
+const limite=()=>setores[setor]?.limite>0?setores[setor].limite:null;
+const listaSetores=()=>Object.entries(setores).sort((a,b)=>a[1].ordem-b[1].ordem||a[1].nome.localeCompare(b[1].nome));
+const novoId=(n,usados,padrao)=>{const base=n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||padrao;let id=base,i=2;while(usados[id])id=base+'-'+i++;return id};
 
 let per=null; // filtro por período: {de, ate} em AAAA-MM-DD; null = mês inteiro
 const dentro=d=>per?key(d)>=per.de&&key(d)<=per.ate:d.getMonth()===view.getMonth()&&d.getFullYear()===view.getFullYear();
@@ -224,10 +250,19 @@ function semanas(){
   return out;
 }
 
+let abasHtml='',renomeando=false;
+function renderAbas(){
+  if(renomeando)return;
+  const h=listaSetores().filter(([,s])=>s.ativo).map(([id,s])=>`<button type="button" data-s="${esc(id)}" title="Clique duas vezes para renomear">${esc(s.nome)}</button>`).join('')+'<button type="button" data-novo>+ Setor</button>';
+  if(h!==abasHtml){$('tabs').innerHTML=h;abasHtml=h}
+  $('tabs').querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===setor));
+}
+
 function render(){
   $('mes').textContent=per?(per.de===per.ate?dma(per.de):dma(per.de)+' – '+dma(per.ate)):MESES[view.getMonth()]+' '+view.getFullYear();
   $('tResumo').textContent=per?'Folgas no período':'Folgas no mês';
   $('pLimpar').hidden=!per;$('bPrev').disabled=$('bNext').disabled=!!per;
+  renderAbas();
   const hoje=key(new Date()), lim=limite();
   const cells=semanas().map(d=>{
     const k=key(d), ids=(folgas[k]||[]).filter(id=>funcs[id]);
@@ -245,20 +280,21 @@ function render(){
   for(const[k,ids] of Object.entries(folgas)){if(dentro(parse(k)))ids.forEach(id=>cont[id]=(cont[id]||0)+1)}
   const lista=todas().filter(([id,f])=>f.ativo!==false||cont[id]);
   const max=Math.max(1,...lista.map(([id])=>cont[id]||0));
-  $('resumo').innerHTML=lista.length?lista.map(([id,f])=>`<div class="row" style="--c:${esc(f.cor)}"><span>${esc(f.nome)}</span><span class="track"><i style="width:${(cont[id]||0)/max*100}%"></i></span><b>${cont[id]||0}</b></div>`).join(''):'<p class="hint">Nenhuma funcionária cadastrada ainda. Use o botão Funcionárias.</p>';
+  $('resumo').innerHTML=lista.length?lista.map(([id,f])=>`<div class="row" style="--c:${esc(f.cor)}"><span>${esc(f.nome)}</span><span class="track"><i style="width:${(cont[id]||0)/max*100}%"></i></span><b>${cont[id]||0}</b></div>`).join(''):'<p class="hint">Nenhum funcionário cadastrado ainda. Use o botão Funcionários.</p>';
   if(document.activeElement!==$('limite'))$('limite').value=limite()??'';
 }
 
 function status(msg,err){const s=$('status');s.textContent=msg;s.classList.toggle('err',!!err)}
 
 /* ---------- diálogo de lançamento ---------- */
-let unico=null;
-function abrir(k){
-  unico=k||null;
+let unico=null,inicial=[];
+async function abrir(k){
+  if(k){const s=setor;try{await atualizarDias([k])}catch{status('Não foi possível ler as folgas deste dia. Tente de novo.',true);return}if(s!==setor||document.querySelector('dialog[open]'))return;render()}
+  unico=k||null;inicial=k?[...(folgas[k]||[])]:[];
   const base=k||key(new Date());
   $('dIni').value=base;$('dFim').value=base;
   const atuais=new Set(k?(folgas[k]||[]):[]);
-  $('lstFunc').innerHTML=ativos().map(([id,f])=>`<label class="opt" style="--c:${esc(f.cor)}"><input type="checkbox" value="${esc(id)}"${atuais.has(id)?' checked':''}><span class="dot"></span>${esc(f.nome)}</label>`).join('')||'<p class="hint">Cadastre as funcionárias primeiro.</p>';
+  $('lstFunc').innerHTML=ativos().map(([id,f])=>`<label class="opt" style="--c:${esc(f.cor)}"><input type="checkbox" value="${esc(id)}"${atuais.has(id)?' checked':''}><span class="dot"></span>${esc(f.nome)}</label>`).join('')||'<p class="hint">Cadastre os funcionários primeiro.</p>';
   $('lstWd').innerHTML=WD.map((w,i)=>`<label class="opt"><input type="checkbox" value="${i}" checked>${w}</label>`).join('');
   document.querySelector(`input[name=modo][value=${k?'set':'add'}]`).checked=true;
   if(k){const d=parse(k);$('tLanc').textContent=`${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`}else $('tLanc').textContent='Lançar folga';
@@ -276,6 +312,8 @@ function datas(){
 function sel(){return[...$('lstFunc').querySelectorAll('input:checked')].map(i=>i.value)}
 function novo(k,modo,ids){
   const cur=folgas[k]||[];
+  // dia aberto pelo calendário: muda só o que foi marcado ou desmarcado, preservando o que outra pessoa salvou nesse meio-tempo
+  if(modo==='set'&&k===unico)return[...cur.filter(x=>ids.includes(x)||!inicial.includes(x)),...ids.filter(x=>!cur.includes(x)&&!inicial.includes(x))];
   if(modo==='set')return[...ids];
   if(modo==='del')return cur.filter(x=>!ids.includes(x));
   return[...cur,...ids.filter(x=>!cur.includes(x))];
@@ -313,12 +351,16 @@ async function aplicar(mudancas,msg,semUndo){
   render();
   if(!semUndo)toast(msg,()=>aplicar(antes,'Alteração desfeita.',true));
   try{
-    const dias=Object.keys(mudancas);
-    for(let i=0;i<dias.length;i+=200){
-      const lote=dias.slice(i,i+200);
-      const del=await sb.from('folgas').delete().in('data',lote);if(del.error)throw del.error;
-      const rows=lote.flatMap(k=>mudancas[k].map(id=>({data:k,funcionario_id:id})));
-      if(rows.length){const ins=await sb.from('folgas').insert(rows);if(ins.error)throw ins.error}
+    const ins=[],del={};
+    for(const[k,ids] of Object.entries(mudancas)){
+      ids.filter(x=>!antes[k].includes(x)).forEach(id=>ins.push({data:k,funcionario_id:id}));
+      antes[k].filter(x=>!ids.includes(x)).forEach(id=>(del[id]||=[]).push(k));
+    }
+    for(const[id,ds] of Object.entries(del))for(let i=0;i<ds.length;i+=200){
+      const r=await sb.from('folgas').delete().eq('funcionario_id',id).in('data',ds.slice(i,i+200));if(r.error)throw r.error;
+    }
+    for(let i=0;i<ins.length;i+=500){
+      const r=await sb.from('folgas').upsert(ins.slice(i,i+500),{onConflict:'data,funcionario_id',ignoreDuplicates:true});if(r.error)throw r.error;
     }
     status('Tudo salvo.');
   }catch(err){status('Não foi possível salvar ('+(err?.message||'erro')+'). Recarregando os dados…',true);carregarFolgas()}
@@ -331,44 +373,152 @@ $('bUndo').addEventListener('click',()=>{$('toast').classList.remove('on');const
 
 /* ---------- equipe ---------- */
 function renderEquipe(){
-  $('lstEquipe').innerHTML=todas().map(([id,f])=>`<div class="emp${f.ativo===false?' off':''}" style="--c:${esc(f.cor)}" data-id="${esc(id)}"><span class="dot"></span><input type="text" value="${esc(f.nome)}" aria-label="Nome"><button type="button" data-act="tog">${f.ativo===false?'Reativar':'Desativar'}</button></div>`).join('')||'<p class="hint">Ninguém cadastrado.</p>';
+  $('lstEquipe').innerHTML=todas().map(([id,f])=>`<div class="emp${f.ativo===false?' off':''}" style="--c:${esc(f.cor)}" data-id="${esc(id)}"><span class="dot"></span><input type="text" value="${esc(f.nome)}" aria-label="Nome"><button type="button" data-act="tog">${f.ativo===false?'Reativar':'Desativar'}</button><button type="button" data-act="rem">Remover</button></div>`).join('')||'<p class="hint">Ninguém cadastrado.</p>';
 }
-$('bEquipe').addEventListener('click',()=>{renderEquipe();$('dEquipe').showModal()});
+$('bEquipe').addEventListener('click',()=>{if(!setor)return;$('tEquipe').textContent='Funcionários · '+setores[setor].nome;avisoEquipe('');renderEquipe();$('dEquipe').showModal()});
 $('fEquipe').addEventListener('submit',e=>{e.preventDefault();$('dEquipe').close()});
 async function salvarFunc(id,dados){
+  const novo=!funcs[id];
   funcs[id]={...funcs[id],...dados};render();
-  const{error}=await sb.from('funcionarios').upsert({id,...funcs[id]});
-  if(error)status('Não foi possível salvar ('+error.message+').',true);else status('Tudo salvo.');
+  const{error}=novo?await sb.from('funcionarios').insert({id,...dados}):await sb.from('funcionarios').update(dados).eq('id',id);
+  if(error){await carregarTudo();renderEquipe();status('Não foi possível salvar ('+error.message+').',true)}else status('Tudo salvo.');
 }
 $('lstEquipe').addEventListener('change',e=>{
   const row=e.target.closest('.emp');if(!row||e.target.type!=='text')return;
   const n=e.target.value.trim();if(n&&n!==funcs[row.dataset.id].nome)salvarFunc(row.dataset.id,{nome:n});
 });
 $('lstEquipe').addEventListener('click',e=>{
+  const r=e.target.closest('[data-act=rem]');if(r){pedirRemoverFunc(r.closest('.emp'));return}
   const b=e.target.closest('[data-act=tog]');if(!b)return;
   const id=b.closest('.emp').dataset.id;salvarFunc(id,{ativo:funcs[id].ativo===false});renderEquipe();
 });
+// troca a linha por uma confirmação; só remove se a pessoa clicar em Remover de novo
+function confirmarNaLinha(row,txt,acao,voltar){
+  row.innerHTML='<div class="conf" role="alert"><span></span><button type="button" data-c="nao">Cancelar</button><button type="button" class="pri" data-c="sim">Remover</button></div>';
+  row.querySelector('span').textContent=txt;
+  row.querySelector('[data-c=nao]').addEventListener('click',voltar);
+  row.querySelector('[data-c=sim]').addEventListener('click',e=>{e.target.disabled=true;acao()});
+  row.querySelector('[data-c=nao]').focus();
+}
+async function pedirRemoverFunc(row){
+  const id=row.dataset.id;
+  row.querySelector('[data-act=rem]').disabled=true;
+  const{count,error}=await sb.from('folgas').select('data',{count:'exact',head:true}).eq('funcionario_id',id);
+  if(!row.isConnected)return;
+  if(error||count==null){renderEquipe();avisoEquipe('Não foi possível verificar as folgas. Nada foi removido.');return}
+  avisoEquipe('');
+  confirmarNaLinha(row,'Remover '+nome(id)+'? '+(count?(count===1?'A folga registrada também será apagada':'As '+count+' folgas registradas, de todos os meses, também serão apagadas')+'. ':'')+'Não dá para desfazer.',async()=>{
+    const{error}=await sb.from('funcionarios').delete().eq('id',id);
+    if(error){renderEquipe();avisoEquipe('Não foi possível remover ('+error.message+').');return}
+    delete funcs[id];for(const k in folgas)folgas[k]=folgas[k].filter(x=>x!==id);
+    undo=null;$('toast').classList.remove('on');
+    render();renderEquipe();status('Funcionário removido.');
+  },renderEquipe);
+}
+function avisoEquipe(m){$('avEquipe').textContent=m;$('avEquipe').hidden=!m}
 function adicionar(){
   const n=$('novoNome').value.trim();if(!n)return;
-  const base=n.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'func';
-  let id=base,i=2;while(funcs[id])id=base+'-'+i++;
-  const n0=Object.keys(funcs).length;
-  salvarFunc(id,{nome:n,cor:CORES[n0%CORES.length],ativo:true,ordem:n0+1});
+  const id=novoId(n,funcs,'func');
+  const n0=doSetor().length;
+  salvarFunc(id,{nome:n,cor:CORES[n0%CORES.length],ativo:true,ordem:n0+1,setor_id:setor});
   $('novoNome').value='';renderEquipe();
 }
 $('bAdd').addEventListener('click',adicionar);
 $('novoNome').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();adicionar()}});
 
 /* ---------- limite ---------- */
-$('limite').addEventListener('change',async()=>{
-  const v=parseInt($('limite').value,10);cfg={...cfg,limite:v>0?v:null};render();
-  const{error}=await sb.from('config').upsert({chave:'limite',valor:cfg.limite});
-  if(error)status('Não foi possível salvar o limite.',true);else status('Tudo salvo.');
+$('limite').addEventListener('change',()=>{
+  if(!setor)return;
+  const v=parseInt($('limite').value,10);salvarSetor(setor,{limite:v>0?v:null});
 });
+
+/* ---------- setores ---------- */
+async function salvarSetor(id,dados){
+  const novo=!setores[id];
+  setores[id]={...setores[id],...dados};render();
+  const{error}=novo?await sb.from('setores').insert({id,...dados}):await sb.from('setores').update(dados).eq('id',id);
+  if(error){await carregarTudo();status('Não foi possível salvar o setor ('+error.message+').',true);return false}
+  status('Tudo salvo.');return true;
+}
+function mudarSetor(id){
+  if(id===setor)return;
+  setor=id;try{localStorage.setItem('setor',id)}catch{}
+  undo=null;$('toast').classList.remove('on'); // o Desfazer valia para o setor anterior
+  folgas={};render();carregarFolgas();
+}
+function renderSetores(){
+  $('avSetor').hidden=true;
+  $('lstSetores').innerHTML=listaSetores().map(([id,s])=>`<div class="emp${s.ativo?'':' off'}" data-id="${esc(id)}"><span></span><input type="text" value="${esc(s.nome)}" aria-label="Nome do setor" maxlength="60"><button type="button" data-act="tog">${s.ativo?'Desativar':'Reativar'}</button><button type="button" data-act="rem">Remover</button></div>`).join('');
+}
+$('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s)mudarSetor(b.dataset.s);else if(setor){renderSetores();$('novoSetor').value='';$('dSetores').showModal()}
+});
+$('fSetores').addEventListener('submit',e=>{e.preventDefault();$('dSetores').close()});
+$('lstSetores').addEventListener('change',e=>{
+  const row=e.target.closest('.emp'),n=e.target.value.trim();if(!row)return;
+  if(n&&nomeRepetido(n,row.dataset.id)){avisoSetor('Já existe um setor com esse nome.');e.target.value=setores[row.dataset.id].nome;return}
+  if(n&&n!==setores[row.dataset.id].nome)salvarSetor(row.dataset.id,{nome:n});else e.target.value=setores[row.dataset.id].nome;
+});
+$('lstSetores').addEventListener('click',async e=>{
+  const r=e.target.closest('[data-act=rem]');if(r){pedirRemoverSetor(r.closest('.emp'));return}
+  const b=e.target.closest('[data-act=tog]');if(!b)return;
+  const id=b.closest('.emp').dataset.id,liga=!setores[id].ativo;
+  const outros=listaSetores().filter(([i,s])=>s.ativo&&i!==id);
+  if(!liga&&!outros.length){$('avSetor').textContent='Precisa existir pelo menos um setor ativo.';$('avSetor').hidden=false;return}
+  if(!liga&&id===setor)mudarSetor(outros[0][0]);
+  const p=salvarSetor(id,{ativo:liga});renderSetores();if(!await p)renderSetores();
+});
+const avisoSetor=m=>{$('avSetor').textContent=m;$('avSetor').hidden=!m};
+const nomeRepetido=(n,id)=>listaSetores().some(([i,s])=>i!==id&&s.nome.toLowerCase()===n.toLowerCase());
+function pedirRemoverSetor(row){
+  const id=row.dataset.id,qt=Object.values(funcs).filter(f=>f.setor_id===id).length;
+  const outro=listaSetores().find(([i,s])=>s.ativo&&i!==id);
+  if(!outro){avisoSetor('Precisa existir pelo menos um setor ativo.');return}
+  if(qt){avisoSetor('O setor '+setores[id].nome+' tem '+qt+(qt===1?' funcionário':' funcionários')+' (contando os desativados). Remova-os primeiro ou use Desativar.');return}
+  avisoSetor('');
+  confirmarNaLinha(row,'Remover o setor '+setores[id].nome+'? Não dá para desfazer.',async()=>{
+    const{error}=await sb.from('setores').delete().eq('id',id);
+    if(error){
+      await carregarTudo();renderSetores();
+      avisoSetor(error.code==='23503'?'Este setor tem funcionários. Remova-os primeiro ou use Desativar.':'Não foi possível remover ('+error.message+').');return;
+    }
+    if(id===setor)mudarSetor(outro[0]);
+    delete setores[id];render();renderSetores();
+  },renderSetores);
+}
+// duplo clique no nome da aba: renomeia ali mesmo (Enter salva, Esc cancela)
+$('tabs').addEventListener('dblclick',e=>{
+  const b=e.target.closest('[data-s]');if(!b||renomeando)return;
+  const id=b.dataset.s,i=document.createElement('input');
+  i.type='text';i.maxLength=60;i.value=setores[id].nome;i.setAttribute('aria-label','Novo nome do setor');
+  renomeando=true;b.replaceWith(i);i.focus();i.select();
+  const fim=salvar=>{
+    if(!renomeando)return;
+    renomeando=false;abasHtml='';
+    const n=i.value.trim(),s=setores[id];
+    if(salvar&&s&&n&&n!==s.nome){if(nomeRepetido(n,id))status('Já existe um setor com esse nome.',true);else{salvarSetor(id,{nome:n});return}}
+    renderAbas();
+  };
+  i.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();fim(true)}else if(ev.key==='Escape')fim(false)});
+  i.addEventListener('blur',()=>fim(true));
+});
+async function criarSetor(){
+  const n=$('novoSetor').value.trim();if(!n)return;
+  if(listaSetores().some(([,s])=>s.nome.toLowerCase()===n.toLowerCase())){$('avSetor').textContent='Já existe um setor com esse nome.';$('avSetor').hidden=false;return}
+  const id=novoId(n,setores,'setor');
+  $('bAddSetor').disabled=true;
+  const ok=await salvarSetor(id,{nome:n,ativo:true,ordem:Math.max(0,...listaSetores().map(([,s])=>s.ordem))+1,limite:null});
+  $('bAddSetor').disabled=false;
+  if(ok){$('dSetores').close();mudarSetor(id)}
+  else{$('avSetor').textContent='Não foi possível criar o setor. Tente de novo.';$('avSetor').hidden=false}
+}
+$('bAddSetor').addEventListener('click',criarSetor);
+$('novoSetor').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();criarSetor()}});
 
 /* ---------- navegação ---------- */
 $('cal').addEventListener('click',e=>{const d=e.target.closest('.day[data-k]');if(!d)return;if(!pronto){status('Aguarde os dados carregarem.',true);return}abrir(d.dataset.k)});
-$('bLancar').addEventListener('click',()=>abrir(null));
+$('bLancar').addEventListener('click',()=>{if(setor)abrir(null)});
 $('bPrev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render();carregarFolgas()});
 $('bNext').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render();carregarFolgas()});
 $('bHoje').addEventListener('click',()=>{limparFiltro();const t=new Date();view=new Date(t.getFullYear(),t.getMonth(),1);render();carregarFolgas()});
@@ -393,6 +543,7 @@ function carregarXL(){
 }
 let downloads=null;
 $('bExport').addEventListener('click',async()=>{
+  if(!setor)return;
   const b=$('bExport');b.disabled=true;
   try{
     await carregarXL();
@@ -401,7 +552,7 @@ $('bExport').addEventListener('click',async()=>{
     ws.columns=WD.map(()=>({width:20}));
     const med={style:'medium',color:{argb:'FF404040'}};
     ws.mergeCells('A1:G1');
-    Object.assign(ws.getCell('A1'),{value:titulo.toUpperCase(),font:{name:'Arial',size:16,bold:true,color:{argb:'FF1F3A93'}},alignment:{horizontal:'center',vertical:'middle'}});
+    Object.assign(ws.getCell('A1'),{value:(setores[setor].nome+' – '+titulo).toUpperCase(),font:{name:'Arial',size:16,bold:true,color:{argb:'FF1F3A93'}},alignment:{horizontal:'center',vertical:'middle'}});
     ws.getRow(1).height=30;
     WD.forEach((w,i)=>{const c=ws.getRow(2).getCell(i+1);c.value=w;c.font={name:'Arial',size:13,bold:true,color:{argb:'FFD6336C'}};c.alignment={horizontal:'center',vertical:'middle'};c.border={top:med,left:med,right:med,bottom:med};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFCE4EC'}}});
     ws.getRow(2).height=24;
@@ -418,7 +569,7 @@ $('bExport').addEventListener('click',async()=>{
     }
     const buf=await wb.xlsx.writeBuffer();
     const url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
-    const a=document.createElement('a');a.href=url;a.download=`Folgas_${titulo.replace(/ /g,'_')}.xlsx`;document.body.appendChild(a);a.click();a.remove();
+    const a=document.createElement('a');a.href=url;a.download=`Folgas_${(setores[setor].nome+' '+titulo).replace(/[\\/:*?"<>|\s]+/g,'_')}.xlsx`;document.body.appendChild(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(url),5000);
     status('Planilha exportada.');
   }catch(err){
@@ -437,20 +588,28 @@ if(!window.supabase||!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY){
 
 async function carregarTudo(){
   status('Carregando dados…');
-  const[f,c]=await Promise.all([
-    sb.from('funcionarios').select('id,nome,cor,ativo,ordem'),
-    sb.from('config').select('chave,valor')
+  const[f,s]=await Promise.all([
+    sb.from('funcionarios').select('id,nome,cor,ativo,ordem,setor_id'),
+    sb.from('setores').select('id,nome,ativo,ordem,limite')
   ]);
-  if(f.error){status('Erro ao carregar funcionárias ('+f.error.message+').',true);return}
-  funcs={};f.data.forEach(v=>{funcs[v.id]={nome:String(v.nome??v.id),cor:/^#[0-9a-f]{6}$/i.test(v.cor)?v.cor:'#4a5563',ativo:v.ativo!==false,ordem:Number(v.ordem)||99}});
-  cfg={};(c.data||[]).forEach(r=>{if(r.chave==='limite')cfg.limite=Number(r.valor)||null});
+  const erro=f.error||s.error;
+  if(erro){status('Erro ao carregar os dados ('+erro.message+').',true);return}
+  funcs={};f.data.forEach(v=>{funcs[v.id]={nome:String(v.nome??v.id),cor:/^#[0-9a-f]{6}$/i.test(v.cor)?v.cor:'#4a5563',ativo:v.ativo!==false,ordem:Number(v.ordem)||99,setor_id:v.setor_id}});
+  setores={};s.data.forEach(v=>{setores[v.id]={nome:String(v.nome),ativo:v.ativo!==false,ordem:Number(v.ordem)||99,limite:v.limite}});
+  if(!setores[setor]?.ativo){
+    let salvo=null;try{salvo=localStorage.getItem('setor')}catch{}
+    setor=setores[salvo]?.ativo?salvo:listaSetores().find(([,x])=>x.ativo)?.[0]??null;
+    folgas={};undo=null;$('toast').classList.remove('on');
+  }
+  if(!setor){render();status('Nenhum setor ativo encontrado.',true);return}
   await carregarFolgas();
 }
 let pronto=false;
 async function lerFolgas(de,ate){ // o Supabase devolve no máximo 1000 linhas por consulta
-  const out={},LOTE=1000;
+  const out={},LOTE=1000,ids=doSetor().map(([id])=>id);
+  if(!ids.length)return out;
   for(let i=0;;i+=LOTE){
-    const{data,error}=await sb.from('folgas').select('data,funcionario_id').gte('data',de).lte('data',ate).order('data').order('funcionario_id').range(i,i+LOTE-1);
+    const{data,error}=await sb.from('folgas').select('data,funcionario_id').in('funcionario_id',ids).gte('data',de).lte('data',ate).order('data').order('funcionario_id').range(i,i+LOTE-1);
     if(error)throw error;
     data.forEach(r=>(out[r.data]||=[]).push(String(r.funcionario_id)));
     if(data.length<LOTE)return out;
@@ -463,7 +622,7 @@ async function carregarFolgas(){
   if(n!==carregando)return;
   folgas=r;pronto=true;
   render();
-  status(Object.keys(funcs).length?'Tudo salvo.':'Comece cadastrando as funcionárias.');
+  status(doSetor().length?'Tudo salvo.':'Comece cadastrando os funcionários.');
 }
 // Busca no banco as folgas das datas escolhidas no diálogo, que podem estar fora do que aparece na tela.
 // Sem isso, "Adicionar" apagaria as folgas já existentes nesses dias.
